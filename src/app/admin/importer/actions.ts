@@ -8,13 +8,14 @@ const base='/admin/importer/';
 const flag=(form:FormData,key:string)=>form.get(key)==='on';
 export async function queue(form:FormData){
  const {db}=await requireAdmin();const raw=String(form.get('items')??form.getAll('refs').join(' ')).trim();
+ const single=form.get('entry')==='single';
  const op=form.get('operation')==='sync'?'sync':'import';
  const tokens=raw.split(/[\s,]+/);let refs:string[]=[];
- try{if(!raw||raw.length>300000||tokens.length>2000)throw Error();refs=[...new Set(tokens.map(reference))];}
- catch{redirect(base+'bulk?error=references');}
+ try{if(!raw||raw.length>300000||tokens.length>(single?1:2000))throw Error();refs=[...new Set(tokens.map(reference))];}
+ catch{redirect(base+(single?'single':'bulk')+'?error=references');}
  const result=await db.rpc('queue_imports',{refs,operation:op});
  if(result.error)redirect(base+'history?error=queue');
- redirect(base+'history'+(refs.length===1?'?ref='+refs[0]:''));
+ redirect(base+'history'+(refs.length===1?'?ref='+refs[0]+(single?'&follow=1':''):''));
 }
 export async function manageJob(form:FormData){
  const {db}=await requireAdmin();

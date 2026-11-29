@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import {notFound} from 'next/navigation';
+import {notFound,redirect} from 'next/navigation';
 import {requireAdmin} from '@/lib/auth';
 import {importerSections} from '@/lib/importer/navigation';
 import {ImportProgress} from '@/components/import-progress';
 import {bulkApprove,linkExisting,manageJob,queue,settings,syncAll} from '../actions';
 
 const root='/admin/importer/';
-type Query={ref?:string;page?:string;error?:string;saved?:string;approved?:string;state?:string};
+type Query={follow?:string;ref?:string;page?:string;error?:string;saved?:string;approved?:string;state?:string};
 const date=(s:string|null)=>s?new Date(s).toLocaleString('en-GB',{timeZone:'Europe/Malta'}):'—';
 
 export default async function ImportScreen({params,searchParams}:{params:Promise<{section:string}>;searchParams:Promise<Query>}){
@@ -21,7 +21,7 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
  }
  let body;
  if(section==='single'||section==='bulk'){
-   body=<form action={queue} className="admin-editor"><label>{section==='single'?'RE/MAX Malta reference or listing URL':'References or listing URLs'}
+   body=<form action={queue} className="admin-editor"><input type="hidden" name="entry" value={section}/><label>{section==='single'?'RE/MAX Malta reference or listing URL':'References or listing URLs'}
     {section==='single'?<input name="items" required maxLength={1024} placeholder="240011172-1560" autoComplete="off"/>:<textarea name="items" rows={8} required maxLength={300000} placeholder="One per line, or separated by commas or spaces"/>}</label>
     <p>Original photographs and listing details are saved privately for review. Source availability estimates must be confirmed before publishing.</p>
     <button className="button primary">{section==='single'?'Import property':'Queue properties'}</button></form>;
@@ -40,6 +40,7 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
    if(q.ref)query=query.eq('reference',q.ref);if(q.state)query=query.eq('state',q.state);
    const r=await query.order('created_at',{ascending:false}).order('id').range(start,start+24);if(r.error)throw Error('Import history unavailable.');
    const jobs=r.data??[];
+   if(q.follow==='1'&&q.ref&&jobs[0]?.reference===q.ref&&jobs[0].state==='done')redirect(root+'review/'+jobs[0].reference);
    body=<><form className="toolbar"><input name="ref" placeholder="Filter by reference" defaultValue={q.ref}/><select name="state" defaultValue={q.state??''}><option value="">All results</option>{['pending','running','done','duplicate','failed','cancelled'].map(s=><option key={s}>{s}</option>)}</select><button>Filter history</button></form>
    {jobs.some(j=>['running','pending'].includes(j.state))&&<ImportProgress/>}
    {jobs.length===0&&<p>No matching import jobs.</p>}
