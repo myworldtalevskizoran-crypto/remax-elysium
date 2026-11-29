@@ -2,7 +2,6 @@
 import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
 import {requireAdmin} from '@/lib/auth';
-import {parseEditor} from '@/lib/importer/editor';
 import {reference} from '../../../../supabase/functions/property-import-worker/source';
 const base='/admin/importer/';
 const flag=(form:FormData,key:string)=>form.get(key)==='on';
@@ -33,14 +32,6 @@ export async function settings(form:FormData){
  auto_sync:flag(form,'auto_sync'),auto_price:flag(form,'auto_price'),auto_status:flag(form,'auto_status'),auto_photos:flag(form,'auto_photos'),
  protect_edits:flag(form,'protect_edits'),unpublish_unavailable:flag(form,'unpublish_unavailable')}).eq('id',true);
  redirect(base+'settings?'+(error?'error=save':'saved=1'));
-}
-export async function review(form:FormData){
- const {db}=await requireAdmin();const ref=reference(String(form.get('reference')));const fields=parseEditor(form);
- const url=base+'review/'+ref;
- if(!fields)redirect(url+'?error=fields');
- const {error}=await db.rpc('review_import',{ref,expected:Number(form.get('revision')),fields,paths:form.getAll('photos'),make_public:form.get('submit')==='publish',confirmed:flag(form,'verified')});
- if(error)redirect(url+'?error=review');
- revalidatePath('/','layout');redirect(url+'?saved=1');
 }
 export async function bulkApprove(form:FormData){
  const {db}=await requireAdmin();const selected=form.getAll('selection').map(String);

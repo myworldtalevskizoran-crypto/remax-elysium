@@ -1,5 +1,13 @@
 # Project status — 29 November 2026
 
+## Publication workflow correction
+
+The original checkbox sent a draft status and no availability confirmation to `save_catalog_property`. The hosted database reproduced the rejection ("Confirm availability"). The public catalogue correctly required published and available records. The manual editor and importer review now share explicit save, publish and unpublish actions. Publishing confirms availability and converts a draft to available in the same database transaction. Saving an edit preserves public visibility and the previous verification date unless availability changes. Deletion requires the exact reference, checks for concurrent edits and active imports, and retains CRM enquiries and private original storage objects.
+
+The additive publication migration was applied to the existing Supabase project. In a rollback-only hosted test with reference 240011172-1560, the anonymous role saw one available listing with 30 photos after publication and after a subsequent review edit. No public test record was committed. All 26 automated tests, TypeScript and the Next.js build passed. The isolated lifecycle regression covers publication, editing, removal from public search, republication, deletion confirmation, role restrictions and CRM retention.
+
+Next verification: exercise the browser forms end to end on an isolated catalogue and verify responsive branding on the branch Preview.
+
 ## Current Preview milestone
 
 The existing project uses GitHub branch `preview/mobile-branding`, Supabase project `dheyhtcacrpusppkqolq` and the existing Vercel Preview environment. Historical phase notes below describe earlier checkpoints.

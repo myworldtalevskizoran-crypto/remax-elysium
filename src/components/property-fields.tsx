@@ -22,6 +22,6 @@ export function PropertyFields({p,locations,types,agents,features,locked=false}:
  <fieldset><legend>Searchable amenities</legend><div className="editor-checks">{features.map(f=><label key={f.id}><input type="checkbox" name="features" value={f.id} defaultChecked={Array.isArray(p.feature_ids)&&p.feature_ids.includes(f.id)}/>{f.name}</label>)}</div></fieldset>
  <label>Additional source amenities (one per line)<textarea name="source_features" defaultValue={Array.isArray(p.source_features)?p.source_features.join('\n'):''}/></label>
  <label><input type="checkbox" name="featured" defaultChecked={p.featured===true}/> Feature this property</label>
- <label><input type="checkbox" name="verified"/> I have verified current availability</label>
+
  </>;
 }

@@ -12,7 +12,7 @@ export const propertyFields=z.object({
 });
 export function parseEditor(form:FormData){
  const result=propertyFields.safeParse(Object.fromEntries(form));
- if(!result.success)return null;
- return {...result.data,featured:form.get('featured')==='on',editor_version:form.get('editor_version'),
-   feature_ids:form.getAll('features').map(String),source_features:String(form.get('source_features')??'').split('\n').map(s=>s.trim()).filter(Boolean)};
+ if(!result.success)return {ok:false as const,field:String(result.error.issues[0]?.path[0]??'property')};
+ return {ok:true as const,fields:{...result.data,featured:form.get('featured')==='on',editor_version:form.get('editor_version'),
+   feature_ids:form.getAll('features').map(String),source_features:String(form.get('source_features')??'').split('\n').map(s=>s.trim()).filter(Boolean)}};
 }

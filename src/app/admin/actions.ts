@@ -6,13 +6,29 @@ import {z} from 'zod';
 import {createHash,randomUUID} from 'node:crypto';
 import {inspectImage} from '../../../supabase/functions/property-import-worker/source';
 import {parseEditor} from '@/lib/importer/editor';
+import {publicationError} from '@/lib/importer/publication';
 export async function saveProperty(form:FormData){
- const {db}=await requireAdmin();const pid=z.uuid().safeParse(form.get('id'));
- const back='/admin/properties/'+(pid.success?pid.data:'new');const fields=parseEditor(form);
- if(!fields)redirect(back+'?error=validation');
- const r=await db.rpc('save_catalog_property',{pid:pid.success?pid.data:null,fields,paths:form.getAll('photos'),
- make_public:form.get('published')==='on',confirmed:form.get('verified')==='on'});
- if(r.error)redirect(back+'?error=save');revalidatePath('/','layout');redirect('/admin/properties/'+r.data+'?saved=1');
+ const {db}=await requireAdmin();
+ const id=z.uuid().nullable().parse(form.get('id')||null);
+ const ref=z.string().regex(/^\d{6,12}-\d{1,8}$/).nullable().parse(form.get('import_ref')||null);
+ const back=ref?'/admin/importer/review/'+ref:'/admin/properties/'+(id??'new');
+ const result=parseEditor(form);
+ if(!result.ok)redirect(back+'?error=validation&field='+encodeURIComponent(result.field));
+ const intent=z.enum(['save','draft','publish','unpublish']).safeParse(form.get('intent'));
+ if(!intent.success)redirect(back+'?error=action');
+ const {data,error}=await db.rpc('edit_property_listing',{pid:id,import_ref:ref,
+   expected_revision:ref?Number(form.get('revision')):null,fields:result.fields,paths:form.getAll('photos'),intent:intent.data});
+ if(error)redirect(back+'?error='+publicationError(error));
+ revalidatePath('/','layout');
+ redirect((ref?back:'/admin/properties/'+data)+'?saved='+intent.data);
+}
+export async function deleteProperty(form:FormData){
+ const {db}=await requireAdmin();
+ const id=z.uuid().parse(form.get('id'));
+ const {error}=await db.rpc('delete_catalog_property',{pid:id,expected:form.get('editor_version'),confirmation:form.get('confirmation')});
+ if(error)redirect('/admin/properties/'+id+'?error='+publicationError(error));
+ revalidatePath('/','layout');
+ redirect('/admin/properties?deleted=1');
 }
 export async function signPhotoUpload(id:string){
  const {db}=await requireAdmin();const pid=z.uuid().parse(id);

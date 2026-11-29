@@ -4,9 +4,11 @@ import {requireAdmin} from '@/lib/auth';
 import {editorOptions} from '@/lib/importer/options';
 import {PropertyFields} from '@/components/property-fields';
 import {PhotoOrder} from '@/components/photo-order';
-import {review,queue} from '../../actions';
+import {saveProperty} from '../../../actions';
+import {PublicationControls,PublicationNotice} from '@/components/publication-controls';
+import {queue} from '../../actions';
 type Asset={path:string;alt?:string};
-export default async function ReviewPage({params,searchParams}:{params:Promise<{ref:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
+export default async function ReviewPage({params,searchParams}:{params:Promise<{ref:string}>;searchParams:Promise<{error?:string;saved?:string;field?:string}>}){
  const {db}=await requireAdmin();const [{ref},query]=await Promise.all([params,searchParams]);
  const [r,options]=await Promise.all([db.from('property_imports').select('*').eq('reference',ref).maybeSingle(),editorOptions(db)]);
  if(r.error)throw Error('Unable to load source record.');if(!r.data)notFound();const s=r.data;
@@ -25,11 +27,10 @@ export default async function ReviewPage({params,searchParams}:{params:Promise<{
  {missing.length>0&&<p>Not supplied by source: {missing.join(', ')}.</p>}
  <details><summary>Compare with the latest source information</summary><dl className="source-facts">{Object.entries(s.snapshot).filter(([k])=>k!=='photos').map(([k,v])=><div key={k}><dt>{k.replaceAll('_',' ')}</dt><dd>{Array.isArray(v)?v.join(', '):String(v??'Not supplied')}</dd></div>)}</dl><Link href={'/admin/importer/history?ref='+ref}>View change history</Link></details>
  <form action={queue}><input type="hidden" name="items" value={ref}/><button className="text-link" name="operation" value="sync">Sync this property</button></form>
- {query.error&&<p role="alert">Unable to save. Check the required fields, select Available and confirm availability to publish. Reload if another editor changed this listing.</p>}
- {query.saved&&<p role="status">Property saved.</p>}
- <form action={review} className="admin-editor"><input type="hidden" name="revision" value={s.revision}/>
+ <PublicationNotice {...query} path={live.data?.published?'/properties/'+fields.transaction+'/'+options.locations.find(x=>x.id===fields.location_id)?.slug+'/'+fields.slug:undefined}/>
+ <form action={saveProperty} className="admin-editor"><input type="hidden" name="revision" value={s.revision}/><input type="hidden" name="import_ref" value={ref}/>{s.property_id&&<input type="hidden" name="id" value={s.property_id}/>}
  <PropertyFields p={fields} {...options} locked/>
  <PhotoOrder key={s.revision} photos={assets.map((p,i)=>({path:p.path,url:signed.data?.[i]?.signedUrl??null,alt:p.alt||fields.title,selected:!s.property_id||current.some(x=>x.path===p.path)}))}/>
- <div className="toolbar"><button className="button secondary" name="submit" value="draft">Save as draft</button><button className="button primary" name="submit" value="publish">Publish property</button></div>
- <p>Publication makes this listing visible in the shared public catalogue.</p></form></section>;
+ <PublicationControls published={Boolean(live.data?.published)}/></form>
+ {s.property_id&&<Link href={'/admin/properties/'+s.property_id}>Manage this property</Link>}</section>;
 }

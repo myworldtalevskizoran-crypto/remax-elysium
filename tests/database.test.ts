@@ -191,3 +191,32 @@ it('saves manual photos and agent assignments and approves a reviewed batch atom
  expect((await db.query<{n:number}>('select approve_import_batch($1) n',[[selected.rows[0].item]])).rows[0].n).toBe(1);
  });
 });
+
+it('publishes a draft, keeps edits public, unpublishes, republishes and deletes without losing CRM leads',async()=>{
+ const id=draft;
+ const row=async()=>(await db.query<{fields:Record<string,unknown>;version:string;published:boolean;status:string}>(
+   'select to_jsonb(p) fields,updated_at::text version,published,status from properties p where id=$1',[id])).rows[0];
+ const change=async(intent:string,patch:Record<string,unknown>={})=>{
+   const p=await row();
+   return asRole('authenticated',owner,()=>db.query(
+     'select edit_property_listing($1,null,null,$2,array[\'d.jpg\'],$3)',
+     [id,JSON.stringify({...p.fields,editor_version:p.version,feature_ids:[],description:'Reviewed details',...patch}),intent]));
+ };
+ const visible=async()=>(await asRole('anon',null,()=>db.query("select id from property_search where published and status='available' and id=$1",[id]))).rows.length;
+ await change('draft');expect(await visible()).toBe(0);
+ await change('publish');expect(await visible()).toBe(1);
+ const verified=(await row()).fields.availability_verified_at;
+ await change('save',{title:'Amended public listing'});expect(await visible()).toBe(1);
+ expect((await row()).fields.availability_verified_at).toBe(verified);
+ expect((await asRole('anon',null,()=>db.query('select storage_path from property_photos where property_id=$1',[id]))).rows).toEqual([{storage_path:'d.jpg'}]);
+ await change('unpublish');expect(await visible()).toBe(0);
+ await change('publish');expect(await visible()).toBe(1);
+ await db.query("insert into enquiries(type,full_name,email,phone,property_id,privacy_notice_version,privacy_acknowledged_at) values('viewing','Lifecycle test','lifecycle@example.invalid','',$1,'test',now())",[id]);
+ const p=await row();
+ const remove=(confirmation:string)=>db.query('select delete_catalog_property($1,$2,$3)',[id,p.version,confirmation]);
+ await asRole('anon',null,async()=>{await expect(remove('TEST-D')).rejects.toThrow();});
+ await asRole('authenticated',agent,async()=>{await expect(remove('TEST-D')).rejects.toThrow('Administration required');});
+ await asRole('authenticated',owner,async()=>{await expect(remove('incorrect')).rejects.toThrow('confirmation');await remove('TEST-D');});
+ expect(await visible()).toBe(0);
+ expect((await db.query("select property_id from enquiries where email='lifecycle@example.invalid'")).rows).toEqual([{property_id:null}]);
+});
