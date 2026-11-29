@@ -6,7 +6,11 @@ The original checkbox sent a draft status and no availability confirmation to `s
 
 The additive publication migration was applied to the existing Supabase project. In a rollback-only hosted test with reference 240011172-1560, the anonymous role saw one available listing with 30 photos after publication and after a subsequent review edit. No public test record was committed. All 26 automated tests, TypeScript and the Next.js build passed. The isolated lifecycle regression covers publication, editing, removal from public search, republication, deletion confirmation, role restrictions and CRM retention.
 
-Next verification: exercise the browser forms end to end on an isolated catalogue and verify responsive branding on the branch Preview.
+Both public and administration routes render the original 1920 × 875 logo with an explicit white backing on the image and its link. The supplied PNG and the tracked asset have identical SHA-256 hashes. Mobile administration now uses a collapsible navigation menu. The official phone, WhatsApp, office email, street address and map are persisted under the existing editable office contact setting. The production version reads a different legacy key.
+
+Chromium checks passed on the home, login and contact pages at 320, 390, 820 and 1440 CSS pixels. There was no document overflow. Header and footer logos loaded on white, phone and WhatsApp links used their respective numbers, and the mobile search form started within 365 CSS pixels of the top. The public and admin branch entry points are the Vercel branch alias root and /admin. Vercel team sign-in may be required before application sign-in.
+
+Next verification: complete the isolated browser publication lifecycle and smoke-test the final branch alias.
 
 ## Current Preview milestone
 

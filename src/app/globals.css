@@ -100,3 +100,25 @@ body:has(.multi-select[open]) .floating-whatsapp { visibility: hidden; }
 .photo-order article,.import-stats>div{border:1px solid var(--line);padding:10px}.photo-order img{width:100%;height:110px;object-fit:contain}
 .photo-order button:disabled{opacity:.4}.import-stats dd{font-size:1.4rem}.source-facts dt{font-weight:600}.source-facts dd{white-space:pre-line}
 @media(max-width:900px){.admin-shell{display:block}.admin-nav{padding:8px 16px}.admin-nav nav{display:flex;overflow-x:auto;align-items:center}.admin-nav nav>*{flex-shrink:0}.admin-nav h2{margin:0 8px}.admin-content>.container{width:calc(100% - 32px)}.admin-editor .form-grid{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}}
+
+/* Use a light backing on the image itself, including inside dark-mode links. */
+.official-logo { display:block; height:auto; object-fit:contain; background-color:#fff; color-scheme:only light; forced-color-adjust:none; }
+.brand,.footer-brand { color-scheme:only light; forced-color-adjust:none; padding:4px 6px; }
+.footer-brand .official-logo { width:155px; }
+.admin-menu-toggle { display:none; }
+.admin-content :is(fieldset,.form-grid>*,.toolbar>*,.admin-editor>*,.source-facts dd),
+.footer-main>div,.detail-grid>* { min-width:0; max-width:100%; }
+.admin-content :is(h1,h2,p,dd,summary,a),.property-detail-head h1,.description,.footer-main a { overflow-wrap:anywhere; }
+.admin-editor :is(input,select,textarea),.toolbar input { min-width:0; }
+@media(max-width:900px){
+  .admin-menu-toggle { width:100%; min-height:44px; padding:6px 8px; display:flex; align-items:center; justify-content:space-between; color:var(--ink); background:var(--soft); text-align:left; }
+  .admin-nav nav { display:none; }
+  .admin-nav nav[data-open=true] { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); overflow:visible; }
+  .admin-nav nav h2 { grid-column:1/-1; }
+  .admin-content .toolbar .button { white-space:normal; }
+}
+@media(max-width:760px){
+  .footer-brand .official-logo { width:108px; }
+  .admin-content .import-page { padding-block:28px 52px; }
+  .detail-gallery img { max-width:100%; }
+}
