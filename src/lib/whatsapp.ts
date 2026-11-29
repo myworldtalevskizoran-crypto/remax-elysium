@@ -2,10 +2,10 @@ export type EnquiryProperty={title:string;price:number;transaction:'for-sale'|'t
 export function formatPrice(price:number,transaction?:string) {
   return new Intl.NumberFormat('en-MT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(price)+(transaction==='to-rent'?' / month':'');
 }
-export function whatsappUrl(number:string,message:string) {
+export function whatsappUrl(number:string,message?:string) {
   const digits=number.replace(/[^0-9]/g,'');
   if(!/^[1-9][0-9]{7,14}$/.test(digits))throw new Error('A valid international WhatsApp number is required.');
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${digits}` + (message ? `?text=${encodeURIComponent(message)}` : '');
 }
 export function propertyMessage(property:EnquiryProperty) {
   return `Hello, I'm interested in this property advertised by RE/MAX Elysium.\n\nProperty: ${property.title}\nPrice: ${formatPrice(property.price,property.transaction)}\nReference: ${property.reference}\nLink: ${property.url}\n\nIs this property still available?`;

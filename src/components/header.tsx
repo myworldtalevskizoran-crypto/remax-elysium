@@ -8,7 +8,7 @@ export async function Header() {
   return <header className="site-header"><div className="container header-inner">
     <Link href="/" className="brand" aria-label="RE/MAX Elysium home"><Image src="/brand/35850.png" alt="RE/MAX Elysium" width={168} height={77} priority unoptimized/></Link>
     <nav className="desktop-nav" aria-label="Main navigation">{links.map(([name,url])=><Link href={url} key={name}>{name}</Link>)}</nav>
-    <Link className="header-contact" href="/contact"><span>Let’s find your place</span><Phone size={17} aria-hidden="true"/></Link>
+    <a className="header-contact" aria-label={`Call ${company.phone}`} href={`tel:${company.phone.replaceAll(' ','')}`}><Phone size={17} aria-hidden="true"/><span>{company.phone}</span></a><Link className="desktop-contact" href="/contact">Contact</Link>
     <details className="mobile-menu"><summary aria-label="Open navigation"><Menu size={25}/></summary><nav aria-label="Mobile navigation">{[...links,['Contact','/contact']].map(([name,url])=><Link key={name} href={url}>{name}</Link>)}<a href={`tel:${company.phone.replaceAll(' ','')}`}>{company.phone}</a></nav></details>
   </div></header>;
 }

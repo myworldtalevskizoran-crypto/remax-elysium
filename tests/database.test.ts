@@ -126,3 +126,16 @@ describe('PostgreSQL schema and access control',()=>{
     await expect(db.query("insert into content_pages(slug,title,published) values('legal-test','Test',true)")).rejects.toThrow(/check constraint/);
   });
 });
+
+it('stores a website lead and one queued email across retries with a scoped server token',async()=>{
+  const token='a'.repeat(64), bucket='b'.repeat(64), id='ac145ab1-2010-43b1-90c4-54ccdc20ad4e';
+  await db.query("insert into private_settings(key,value) values('website_enquiry_token',jsonb_build_object('sha256',encode(sha256(convert_to($1,'UTF8')),'hex')))",[token]);
+  const submit=(key:string)=>db.query("select submit_website_enquiry($1,'viewing','Test Visitor','visitor@example.test','','Fixture',$2,$3,$4)",[id,available,key,bucket]);
+  await asRole('anon',null,async()=>{
+    await expect(submit('invalid')).rejects.toThrow('Not authorised');
+    await submit(token);
+    await submit(token);
+  });
+  expect((await db.query('select * from notification_outbox where enquiry_id=$1',[id])).rows).toHaveLength(1);
+  expect((await db.query('select property_id from enquiries where id=$1',[id])).rows).toEqual([{property_id:available}]);
+});

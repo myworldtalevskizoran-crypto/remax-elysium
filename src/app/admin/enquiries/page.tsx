@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import {revalidatePath} from 'next/cache';
+import {z} from 'zod';
+import {requireAdmin} from '@/lib/auth';
+import {deliverEnquiry} from '@/lib/enquiry-mail';
+
+async function retry(form:FormData) {
+  'use server';
+  await requireAdmin();
+  const id = z.uuid().parse(form.get('id'));
+  await deliverEnquiry(id);
+  revalidatePath('/admin/enquiries');
+}
+
+export default async function Enquiries() {
+  const {db} = await requireAdmin();
+  const {data,error} = await db.from('enquiries')
+    .select('id,type,full_name,email,phone,message,created_at,properties(reference),notification_outbox(status,next_attempt_at)')
+    .eq('source','website-contact').order('created_at',{ascending:false}).limit(50);
+  const ready = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM && process.env.SUPABASE_SECRET_KEY);
+  return <section className="container content-narrow"><Link className="text-link" href="/admin">Administration</Link>
+    <h1>Contact enquiries</h1>
+    {!ready && <p className="setup-notice">Email delivery requires a configured office mail account and server database key. New enquiries are kept in the CRM.</p>}
+    {error && <p role="alert">Enquiries could not be loaded.</p>}
+    {!error && !data?.length && <p>No website enquiries yet.</p>}
+    <div className="admin-catalog">{data?.map(item => {
+      const entry = [item.notification_outbox].flat()[0];
+      const property = [item.properties].flat()[0];
+      return <article key={item.id} className="admin-list-row"><h2>{item.full_name}</h2>
+        <p>{item.type} · {new Date(item.created_at).toLocaleDateString('en-MT')}{property && ' · '+property.reference}</p>
+        <p><a href={'mailto:'+item.email}>{item.email}</a> {item.phone}</p><p>{item.message}</p>
+        <p>Office email: {entry?.status || 'No notification record'}</p>
+        {ready && entry && entry.status !== 'sent' && <form action={retry}><input type="hidden" name="id" value={item.id}/>
+          <button className="button secondary" disabled={new Date(entry.next_attempt_at)>new Date()}>Retry email delivery</button></form>}
+      </article>;
+    })}</div>
+  </section>;
+}
