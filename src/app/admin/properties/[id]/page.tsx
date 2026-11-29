@@ -1,12 +1,24 @@
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {requireAdmin} from '@/lib/auth';
+import {editorOptions} from '@/lib/importer/options';
+import {PropertyFields} from '@/components/property-fields';
+import {PhotoOrder} from '@/components/photo-order';
+import {PhotoUpload} from '@/components/photo-upload';
 import {saveProperty} from '../../actions';
-export const dynamic='force-dynamic';
-export default async function Editor({params,searchParams}:{params:Promise<{id:string}>,searchParams:Promise<{error?:string,saved?:string}>}){
- const {id}=await params; const query=await searchParams; const {db}=await requireAdmin();
- const [locations,types,record]=await Promise.all([db.from('locations').select('id,name').order('name'),db.from('property_types').select('id,name').order('name'),id==='new'?Promise.resolve({data:null,error:null}):db.from('properties').select('*').eq('id',id).single()]);
- if(record.error)notFound(); const p=record.data;
- if(locations.error||types.error)return <main className="container section"><p role="alert">Unable to load property options.</p></main>;
- return <main className="container section"><Link href="/admin/properties">← Properties</Link><h1>{p?'Edit property':'New property'}</h1>{query.error&&<p role="alert">{query.error==='verification'?'Confirm availability and choose a publishable status.':'Unable to save. Check required fields and unique reference/slug.'}</p>}{query.saved&&<p role="status">Property saved.</p>}<form action={saveProperty} className="admin-editor">{p&&<input type="hidden" name="id" value={p.id}/>}<label>Reference<input name="reference" required maxLength={80} defaultValue={p?.reference}/></label><label>URL slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={p?.slug}/></label><label>Title<input name="title" required minLength={5} maxLength={200} defaultValue={p?.title}/></label><label>Description<textarea name="description" rows={6} defaultValue={p?.description}/></label><label>Transaction<select name="transaction" defaultValue={p?.transaction??'to-rent'}><option value="to-rent">Rent</option><option value="for-sale">Sale</option></select></label><label>Location<select name="location_id" required defaultValue={p?.location_id??''}><option value="">Select location</option>{locations.data?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Property type<select name="property_type_id" required defaultValue={p?.property_type_id??''}><option value="">Select type</option>{types.data?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Price (€)<input type="number" name="price" min="0.01" step="0.01" required defaultValue={p?.price}/></label><label>Status<select name="status" defaultValue={p?.status??'draft'}>{['draft','available','reserved','under-offer','sold','rented','temporarily-unavailable','archived'].map(s=><option key={s}>{s}</option>)}</select></label><label><input type="checkbox" name="verified"/> I have verified availability today</label><label><input type="checkbox" name="published" defaultChecked={p?.published}/> Publish publicly</label><button className="button" type="submit">Save property</button></form></main>;
+export default async function Editor({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
+ const {db}=await requireAdmin();const [{id},query,options]=await Promise.all([params,searchParams,editorOptions(db)]);
+ const p=id==='new'?{}:(await db.from('properties').select('*').eq('id',id).single()).data;if(!p)notFound();
+ const [pics,features]=p.id?await Promise.all([db.from('property_photos').select('storage_path,alt_text').eq('property_id',id).order('is_main',{ascending:false}).order('sort_order'),
+ db.from('property_features').select('feature_id').eq('property_id',id)]):[{data:[],error:null},{data:[],error:null}];
+ if(pics.error||features.error)throw Error('Cannot load property details.');
+ const paths=(pics.data??[]).map(x=>x.storage_path);
+ const urls=paths.length?await db.storage.from('property-photos').createSignedUrls(paths,3600):{data:[]};
+ return <section className="container import-page"><Link href="/admin/properties">← Properties</Link><h1>{p.id?'Edit property':'New property'}</h1>
+ {query.error&&<p role="alert">Save failed. Check required values, availability confirmation and unique reference. Reload if the property was edited elsewhere.</p>}{query.saved&&<p role="status">Property saved.</p>}
+ <form action={saveProperty} className="admin-editor">{p.id&&<input type="hidden" name="id" value={p.id}/>}
+ <PropertyFields p={{...p,feature_ids:features.data?.map(f=>f.feature_id)}} {...options} locked={Boolean(p.source_attribution)}/>
+ <PhotoOrder key={paths.join('|')} photos={(pics.data??[]).map((x,i)=>({path:x.storage_path,alt:x.alt_text,url:urls.data?.[i]?.signedUrl??null,selected:true}))}/>
+ <label><input type="checkbox" name="published" defaultChecked={p.published}/> Publish publicly</label>
+ <button className="button primary">Save property</button></form>{p.id&&<PhotoUpload id={id}/>}</section>;
 }

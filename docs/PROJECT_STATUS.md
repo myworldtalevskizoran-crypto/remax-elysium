@@ -1,8 +1,26 @@
 # Project status — 29 November 2026
 
+## Current Preview milestone
+
+The existing project uses GitHub branch `preview/mobile-branding`, Supabase project `dheyhtcacrpusppkqolq` and the existing Vercel Preview environment. Historical phase notes below describe earlier checkpoints.
+
+The protected administration sidebar includes Single Property Import, Bulk Property Import, Imported Properties, Synchronisation, Import History and Import Settings. Input accepts a reference or RE/MAX Malta property URL. The worker fills drafts in the existing catalog. Review information and original images, select the assigned agent, confirm availability and publish from the review screen. Manual and imported listings use the same catalog, CRM and original-media bucket. Unpublished drafts are private. The editor supports featured photo selection, ordering, removal and validated uploads. Publication and edited-field protection are checked by the database.
+
+The live worker completed all three supplied references unattended. Full descriptions and prices matched their source snapshots. The gallery paths, featured image and stored order were verified against private storage.
+
+| Reference | Rent (EUR/month) | Beds / baths | Original photos stored | Source description |
+| --- | ---: | --- | ---: | ---: |
+| 240011172-1560 | 3900 | 3 / 3 | 30 | 432 characters |
+| 240011172-1602 | 1100 | 2 / 2 | 19 | 544 characters |
+| 240291068-3242 | 8500 | 4 / 4 | 23 distinct originals from 25 URLs | 1323 characters |
+
+The first listing supplied 160 m² internal and 20 m² external. The other two supplied no confirmed area. None supplied confirmed availability. All three remain unpublished. The existing conditional scheduler processes queued jobs while the browser is closed. Automatic listing synchronisation is opt-in in Import Settings. SMTP remains postponed. CRM capture and agent assignment do not require email delivery.
+
+Local verification includes 25 tests, TypeScript and a Next.js build. Publication, permissions, duplicate handling and CRM behaviour were tested against an isolated database. The editor migration was also applied to the existing database. Administrator first sign-in uses the office email and requires a new password. The initial credential is handed over through the branch-specific Vercel environment.
+
 Release: `0.1.0`, Phase 1 foundation. **Not production-ready.** The original master specification remains unchanged. No requirements are dropped by this phase delivery.
 
-## Current milestone
+## Historical Phase 1 baseline
 
 Architecture, design system and foundational implementation are complete locally. Cloud verification of Phase 1 is pending creation of the Supabase project and secure environment configuration. Do not start treating the current admin summary or public catalog as a complete commercial platform.
 

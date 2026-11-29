@@ -173,3 +173,21 @@ it('processes, approves, deduplicates and synchronises a private import without 
  await asRole('authenticated',owner,()=>db.query("select manage_import_job(id,'retry') from import_jobs where reference=$1 and state='cancelled'",[ref]));
  expect((await claim())).toBeDefined();
 });
+
+it('saves manual photos and agent assignments and approves a reviewed batch atomically',async()=>{
+ const fields={reference:'MANUAL-EDITOR',slug:'manual-editor',title:'Manual listing test',description:'Fixture',price:900,
+ transaction:'to-rent',location_id:(await db.query<{id:string}>('select id from locations limit 1')).rows[0].id,
+ property_type_id:(await db.query<{id:string}>('select id from property_types limit 1')).rows[0].id,status:'draft',assigned_agent_id:agent,featured:true,marketing_copy:'',feature_ids:[]};
+ await asRole('authenticated',owner,async()=>{
+ const {rows:[{id}]}=await db.query<{id:string}>("select save_catalog_property(null,$1,'{}',false,false) id",[JSON.stringify(fields)]);
+ await db.query("select attach_catalog_photo($1::uuid,'manual/'||($1::uuid)::text||'/photo.jpg',1500,1200)",[id]);
+ const listing=await db.query<{updated_at:string}>('select updated_at::text from properties where id=$1',[id]);
+ await db.query("select save_catalog_property($1,$2,$3,true,true)",[id,JSON.stringify({...fields,status:'available',editor_version:listing.rows[0].updated_at}),['manual/'+id+'/photo.jpg']]);
+ await db.query("insert into enquiries(type,full_name,email,phone,privacy_notice_version,privacy_acknowledged_at,property_id) values('viewing','Test Visitor','test@example.invalid','','test',now(),$1)",[id]);
+ expect((await db.query<{assigned_agent_id:string}>('select assigned_agent_id from enquiries where property_id=$1',[id])).rows[0].assigned_agent_id).toEqual(agent);
+ const ref='999999999-901';
+ const selected=await db.query<{item:string}>("select s.reference||'|'||s.revision::text||'|'||p.updated_at::text item from property_imports s join properties p on p.id=s.property_id where s.reference=$1",[ref]);
+ await expect(db.query('select approve_import_batch($1)',[[ref+'|1|2000-01-01']])).rejects.toThrow();
+ expect((await db.query<{n:number}>('select approve_import_batch($1) n',[[selected.rows[0].item]])).rows[0].n).toBe(1);
+ });
+});
