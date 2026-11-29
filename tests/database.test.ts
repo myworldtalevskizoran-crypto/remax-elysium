@@ -133,6 +133,7 @@ it('stores a website lead and one queued email across retries with a scoped serv
   const submit=(key:string)=>db.query("select submit_website_enquiry($1,'viewing','Test Visitor','visitor@example.test','','Fixture',$2,$3,$4)",[id,available,key,bucket]);
   await asRole('anon',null,async()=>{
     await expect(submit('invalid')).rejects.toThrow('Not authorised');
+    await expect(db.query("select submit_website_enquiry($1,'property','Test Visitor','visitor@example.test','','Fixture',$2,$3,$4)",[id,draft,token,bucket])).rejects.toThrow('Listing unavailable');
     await submit(token);
     await submit(token);
   });
@@ -159,11 +160,10 @@ it('processes, approves, deduplicates and synchronises a private import without 
  const imported=(await db.query<{property_id:string,revision:number}>('select * from property_imports where reference=$1',[ref])).rows[0];
  expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(0);
  const {rows:[version]}=await db.query<{v:string}>('select updated_at::text v from properties where id=$1',[imported.property_id]);
- await asRole('authenticated',owner,()=>db.query("select review_import($1,$2,$3,array[]::text[],true,true)",[ref,imported.revision,JSON.stringify({...fields,status:'available',editor_version:version.v})]));
+ await asRole('authenticated',owner,()=>db.query("select review_import($1,$2,$3,array[]::text[],true,true)",[ref,imported.revision,JSON.stringify({...fields,price:1490,status:'available',editor_version:version.v})]));
  expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(1);
  await enqueue('import');
  expect((await db.query("select id from import_jobs where reference=$1 and state='duplicate'",[ref])).rows).toHaveLength(1);
- await db.query('update properties set price=1490 where id=$1',[imported.property_id]);
  await db.exec('update import_settings set auto_price=true');
  await enqueue('sync'); await finish(1600);
  expect(Number((await db.query<{price:number}>('select price from properties where id=$1',[imported.property_id])).rows[0].price)).toBe(1490);

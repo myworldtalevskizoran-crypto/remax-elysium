@@ -29,7 +29,7 @@ export default async function ReviewPage({params,searchParams}:{params:Promise<{
  {query.saved&&<p role="status">Property saved.</p>}
  <form action={review} className="admin-editor"><input type="hidden" name="revision" value={s.revision}/>
  <PropertyFields p={fields} {...options} locked/>
- <PhotoOrder photos={assets.map((p,i)=>({path:p.path,url:signed.data?.[i]?.signedUrl??null,alt:p.alt||fields.title,selected:!s.property_id||current.some(x=>x.path===p.path)}))}/>
+ <PhotoOrder key={s.revision} photos={assets.map((p,i)=>({path:p.path,url:signed.data?.[i]?.signedUrl??null,alt:p.alt||fields.title,selected:!s.property_id||current.some(x=>x.path===p.path)}))}/>
  <div className="toolbar"><button className="button secondary" name="submit" value="draft">Save as draft</button><button className="button primary" name="submit" value="publish">Publish property</button></div>
  <p>Publication makes this listing visible in the shared public catalogue.</p></form></section>;
 }

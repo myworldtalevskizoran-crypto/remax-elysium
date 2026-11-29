@@ -16,7 +16,7 @@ The live worker completed all three supplied references unattended. Full descrip
 
 The first listing supplied 160 m² internal and 20 m² external. The other two supplied no confirmed area. None supplied confirmed availability. All three remain unpublished. The existing conditional scheduler processes queued jobs while the browser is closed. Automatic listing synchronisation is opt-in in Import Settings. SMTP remains postponed. CRM capture and agent assignment do not require email delivery.
 
-Local verification includes 25 tests, TypeScript and a Next.js build. Publication, permissions, duplicate handling and CRM behaviour were tested against an isolated database. The editor migration was also applied to the existing database. Administrator first sign-in uses the office email and requires a new password. The initial credential is handed over through the branch-specific Vercel environment.
+Local verification includes 25 tests, TypeScript and a Next.js build. Publication, permissions, duplicate handling and CRM behaviour were tested against an isolated database. The editor migration was also applied to the existing database. The office owner account was provisioned through Supabase Auth on a trusted Preview build. Its confirmed email, active owner role and mandatory first password change were verified against the existing database. The initial credential is handed over through the branch-specific Vercel environment.
 
 Release: `0.1.0`, Phase 1 foundation. **Not production-ready.** The original master specification remains unchanged. No requirements are dropped by this phase delivery.
 
