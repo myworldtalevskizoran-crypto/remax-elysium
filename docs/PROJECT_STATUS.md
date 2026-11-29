@@ -78,3 +78,7 @@ GitHub commit 024ff47 contains the verified contact details, original 35850.png,
 ## Importer milestone 1 — source adapter
 
 Tested live listing HTML and the gallery's first original published image for all three supplied references. 240011172-1560: €3,900, 3 bedrooms/3 bathrooms, 180 m² total, 30 gallery URLs. 240011172-1602: €1,100, 2/2, 19 gallery URLs. 240291068-3242: €8,500, 4/4, 25 gallery URLs. First images were 1500 × 1200. The public pages expose a probability of availability, not a confirmed status. No source agent is copied. Finished-floor areas and furnishing are left empty unless explicitly identified. Source access and gallery checks run server-side against fixed origins and their current robots rules.
+
+## Importer milestone 2 — private staging and background processing
+
+The existing Supabase project now hosts a role-restricted importer, persistent jobs with exclusive expiring leases, private original photo storage, field-protected synchronisation, a JWT-protected Edge Function and a conditional pg_cron/pg_net runner. Automatic source synchronisation defaults to off. The queue drains with the browser closed. No new project, paid service or production site deployment was created. All 74 ordered source image URLs passed live binary image validation. Isolated database tests covered visibility before/after approval, duplicate submissions, edit protection, cancellation and retry. Live acceptance jobs remain unpublished.

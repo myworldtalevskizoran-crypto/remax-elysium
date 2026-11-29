@@ -139,3 +139,37 @@ it('stores a website lead and one queued email across retries with a scoped serv
   expect((await db.query('select * from notification_outbox where enquiry_id=$1',[id])).rows).toHaveLength(1);
   expect((await db.query('select property_id from enquiries where id=$1',[id])).rows).toEqual([{property_id:available}]);
 });
+
+it('processes, approves, deduplicates and synchronises a private import without email',async()=>{
+ const ref='999999999-901';
+ const {rows:[location]}=await db.query<{id:string}>('select id from locations limit 1');
+ const {rows:[type]}=await db.query<{id:string}>('select id from property_types limit 1');
+ const fields={slug:'test-isolated-import',title:'Isolated import',description:'Synthetic test listing',transaction:'to-rent',
+   location_id:location.id,property_type_id:type.id,price:1500,status:'draft',source_features:[],feature_ids:[]};
+ const enqueue=async(kind:string)=>asRole('authenticated',owner,()=>db.query('select queue_imports($1,$2)',[[ref],kind]));
+ await asRole('anon',null,async()=>{await expect(db.query("select queue_imports(array['999999999-901'],'import')")).rejects.toThrow();});
+ await enqueue('import'); await enqueue('import');
+ const claim=async()=> (await db.query<{id:string,token:string}>('select * from claim_import()')).rows[0];
+ const finish=async(price:number)=>{
+   const j=await claim();expect(j).toBeDefined();
+   await db.query("update import_jobs set payload=$2 where id=$1",[j.id,JSON.stringify({reference:ref,price})]);
+   await db.query('select finish_import($1,$2,$3)',[j.id,j.token,JSON.stringify({...fields,price})]);
+ };
+ await finish(1500);
+ const imported=(await db.query<{property_id:string,revision:number}>('select * from property_imports where reference=$1',[ref])).rows[0];
+ expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(0);
+ const {rows:[version]}=await db.query<{v:string}>('select updated_at::text v from properties where id=$1',[imported.property_id]);
+ await asRole('authenticated',owner,()=>db.query("select review_import($1,$2,$3,array[]::text[],true,true)",[ref,imported.revision,JSON.stringify({...fields,status:'available',editor_version:version.v})]));
+ expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(1);
+ await enqueue('import');
+ expect((await db.query("select id from import_jobs where reference=$1 and state='duplicate'",[ref])).rows).toHaveLength(1);
+ await db.query('update properties set price=1490 where id=$1',[imported.property_id]);
+ await db.exec('update import_settings set auto_price=true');
+ await enqueue('sync'); await finish(1600);
+ expect(Number((await db.query<{price:number}>('select price from properties where id=$1',[imported.property_id])).rows[0].price)).toBe(1490);
+ await enqueue('sync');
+ await asRole('authenticated',owner,()=>db.query("select manage_import_job(id,'cancel') from import_jobs where reference=$1 and state='pending'",[ref]));
+ expect((await claim())).toBeUndefined();
+ await asRole('authenticated',owner,()=>db.query("select manage_import_job(id,'retry') from import_jobs where reference=$1 and state='cancelled'",[ref]));
+ expect((await claim())).toBeDefined();
+});
