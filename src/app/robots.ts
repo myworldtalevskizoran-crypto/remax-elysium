@@ -1,0 +1,17 @@
+import type {MetadataRoute} from 'next';
+import {indexingEnabled,siteUrl,hasDatabase} from '@/lib/env';
+import {publicDatabase} from '@/lib/supabase/public';
+export const dynamic='force-dynamic';
+export default async function robots():Promise<MetadataRoute.Robots> {
+  if(!indexingEnabled())return {rules:{userAgent:'*',disallow:'/'}};
+  let searchAllowed=true,trainingAllowed=false;
+  if(hasDatabase()){
+    const {data}=await publicDatabase().from('website_settings').select('value').eq('key','crawler_policy').single();
+    if(data){searchAllowed=data.value.searchAllowed===true;trainingAllowed=data.value.trainingAllowed===true;}
+  }
+  return {rules:[
+    {userAgent:'*',allow:'/',disallow:['/admin','/api/','/properties?']},
+    {userAgent:['OAI-SearchBot','PerplexityBot'],allow:searchAllowed?'/':undefined,disallow:searchAllowed?['/admin','/api/']:'/'},
+    {userAgent:['GPTBot','CCBot','ClaudeBot'],allow:trainingAllowed?'/':undefined,disallow:trainingAllowed?['/admin','/api/']:'/'},
+  ],sitemap:siteUrl()+'/sitemap.xml'};
+}

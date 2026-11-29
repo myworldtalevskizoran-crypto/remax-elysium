@@ -1,0 +1,18 @@
+import type {Metadata} from 'next';
+import {Header} from '@/components/header';
+import {Footer} from '@/components/footer';
+import {siteUrl,indexingEnabled} from '@/lib/env';
+import {getCompany} from '@/lib/settings';
+import './globals.css';
+export const metadata:Metadata={
+  metadataBase:new URL(siteUrl()),title:{default:'RE/MAX Elysium | The Art of Living in Malta',template:'%s | RE/MAX Elysium'},
+  description:'Find your place in Malta with RE/MAX Elysium. Property sales and lettings from our Gżira office.',
+  robots:{index:indexingEnabled(),follow:indexingEnabled()},
+  openGraph:{siteName:'RE/MAX Elysium',locale:'en_MT',type:'website',images:[{url:'/images/valletta-1600.webp',alt:'Valletta seen from Sliema, Malta'}]},
+};
+export default async function RootLayout({children}:{children:React.ReactNode}) {
+  const c=await getCompany();
+  const structured={'@context':'https://schema.org','@type':'RealEstateAgent','@id':siteUrl()+'/#agency',name:c.name,url:siteUrl(),telephone:c.phone,slogan:c.slogan,
+    address:{'@type':'PostalAddress',addressLocality:c.officeLocality,addressCountry:'MT',...(c.address?{streetAddress:c.address}:{})},areaServed:{'@type':'Country',name:'Malta'},logo:siteUrl()+'/brand/35850.png'};
+  return <html lang="en"><body><a className="skip-link" href="#main">Skip to content</a><Header/><main id="main">{children}</main><Footer/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,'\\u003c')}}/></body></html>;
+}

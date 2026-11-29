@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env*
+!.env.example
+coverage/
+*.tsbuildinfo
+*.zip
+.DS_Store
+supabase/.temp/
+supabase/.branches/

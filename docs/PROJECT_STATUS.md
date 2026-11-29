@@ -1,0 +1,72 @@
+# Project status — 29 November 2026
+
+Release: `0.1.0`, Phase 1 foundation. **Not production-ready.** The original master specification remains unchanged. No requirements are dropped by this phase delivery.
+
+## Current milestone
+
+Architecture, design system and foundational implementation are complete locally. Cloud verification of Phase 1 is pending creation of the Supabase project and secure environment configuration. Do not start treating the current admin summary or public catalog as a complete commercial platform.
+
+Supabase account connection has been confirmed. Read-only discovery returned **no projects** and one organisation, **Remax Elysium**, on the **Free** plan. The organisation must be explicitly selected by the owner before project creation. No project, branch, cloud tables, migration history, administrator account or billing commitment was created. No creation cost has been quoted. Vercel is connected, but the API returned 403 because the existing team grant is missing. A team authorisation link was requested; no project/deployment was changed. No change was made to remax-elysium.com.
+
+## Phases and exit criteria
+
+| Phase | Deliverable | Exit criterion | State |
+| --- | --- | --- | --- |
+| 1 | Architecture, permanent spec, design system, relational schema/RLS, SSR/search and authentication foundation | Local tests/build + connected schema/Auth/Storage verification | Local implementation verified; connected verification blocked on project creation |
+| 2 | Full admin property/media/website management | Owner can create, preview, publish, edit, duplicate, reorder photos, archive and configure the site; permissions tested | Pending |
+| 3 | Complete public listing experience, four intake forms, email queue and CRM | Real submissions persist, notify, match, export, follow up and delete; no simulated success | Pending |
+| 4 | Complete page set, reviewed guides/location content, SEO/GEO, consent and analytics | Valid schema/crawl policies, approved legal content, consent controls and correct click measurement | Pending |
+| 5 | Operational QA, performance, backup/restore, production deployment and domain | End-to-end acceptance, mobile/accessibility/performance/security checks, restore drill, verified production cutover | Pending |
+
+## Implemented in Phase 1
+
+- Exact original `35850.png` logo, no image edits. Real licensed Valletta panorama, responsive WebP variants and visible credits.
+- White/neutral editorial UI, defined typography/colour/spacing tokens, responsive CSS, focus states, reduced-motion support and minimalist navigation.
+- SSR home, property search, locations, about, contact and photography credits. Contact actions are actual WhatsApp/tel links; no forms pretend to submit.
+- Validated search query contract: multiple localities/types/features, price/area bounds, minimum bed/bath counts, date, condition, furnishing, reference, collection, sorts, grid/list and pagination. Feature matching is AND; location/type matching is OR.
+- Real Supabase query integration, explicit unconfigured/error states, shareable URLs, removable chips, clear filters, autocomplete and advanced fields. Result counts are database counts after submit; live-as-you-type counts remain pending.
+- Basic server-rendered property routes, signed original media links, public attributes, status/verification date, metadata, JSON-LD and WhatsApp enquiry. These routes have not been exercised against actual cloud listings.
+- Full foundational relational schema, indexes, private data separation, RLS, private media buckets, one-owner role model, audit triggers, old-URL history and notification/retention structures.
+- Official taxonomy: 85 locality records under all 68 councils, 22 property types, 25 requested features.
+- Cookie-session integration, admin session refresh, per-request Auth/profile verification, protected admin summary, sign-in/sign-out actions, persistent login rate limit and owner provisioning script. No live owner exists yet.
+- Foundation metadata/robots/sitemap/llms.txt. Crawling is blocked by default. No analytics or non-essential tracking is loaded.
+- Environment example, setup/domain/backup instructions, project instructions and complete editable source.
+
+## Validation already performed
+
+- `npm run typecheck`: passed.
+- `npm run build`: passed with actual Next.js SSR routes.
+- `npm test`: 20 tests passed, including real PostgreSQL SQL/RLS execution in PGlite.
+- `npm audit --omit=dev --audit-level=high`: zero reported vulnerabilities at verification time.
+- Desktop browser: homepage and original assets render; Gżira autocomplete/selection, search navigation, query chip removal, advanced filters and invalid budget validation work. Empty query parameters are normalised away.
+- Logo bytes checked against the retrieved original. No property seeds, fake reviews or simulated lead submission endpoints exist.
+
+PGlite uses small test-only adapters for Supabase-owned Auth/Storage schemas. Passing it is not evidence that Supabase Auth, Storage APIs, PostgREST, email or Vercel work. No Lighthouse score is claimed. Mobile browser/device testing is pending; responsive CSS alone does not complete mobile QA. Local shell HTTP access to the preview daemon was unavailable; browser inspection was used instead.
+
+## Remaining requirements and gates
+
+| Master-spec area | Remaining implementation / verification |
+| --- | --- |
+| Branding / homepage | Admin-editable company/address/hours/socials/logo/hero and every homepage section; independent latest-sale/rent/luxury/investment sections |
+| Search | Database-managed taxonomy UI, live counts, mobile drawer/sticky behaviour, editorial locality routes; optional map view decision |
+| Cards | Favourite persistence, new-listing badge logic, selected feature display, explicit view button, click analytics |
+| Listing pages | Fullscreen/swipe gallery, optimised property image variants, plans, video/tour, configurable map, similar properties, sharing, favourites, property enquiry/viewing forms and dedicated sticky viewing button |
+| WhatsApp | Admin message templates, click tracking and consent-aware measurement; never delivery/send claims |
+| Lead intake | Four complete dynamic forms, server validation, spam/Turnstile, secure optional uploads, privacy notices, durable transactional submission and real confirmations |
+| Admin catalog | All create/edit/duplicate/delete/archive/draft/publish/preview workflows, media ordering/main photo, floor plans, availability verification and private notes |
+| CRM | All statuses, notes/follow-up/source, search/filter, CSV with formula-injection protection, deletion, matching suggestions and email delivery/retries |
+| Website settings | Public/private settings UI, legal/page editor, homepage section order, analytics/email/SEO configuration without source edits |
+| SEO / GEO | Editorial locality/collection pages, complete unique metadata/social-image controls, Organization graph, structured data validation, FAQs/guides with fact checking, verification tokens, rental Offer detail and robust retired-listing policies |
+| Page set | Dedicated sale/rent/collection and owner/request pages, Property Guides, approved Privacy/Cookie/Terms pages |
+| Security / GDPR | Actual Auth/Storage/REST integration tests, MFA/recovery, full upload validation, production CSP hardening, enforced configurable retention and attachment deletion, cookie consent/withdrawal, real export/deletion workflows |
+| Performance | Image transformation pipeline, measured caching/query behaviour, mobile/device QA, Lighthouse/Core Web Vitals and accessibility checks |
+| Operations | Real dev/prod environments, notification sender, monitoring, backup/PITR configuration, independent Storage backups, restore drill, production deployment, DNS/TLS and indexing cutover |
+
+## Next action
+
+Ask the owner to confirm whether the new `remax-elysium` Supabase project belongs in **Remax Elysium**. The organisation determines ownership and billing, so this selection cannot be inferred by the project-creation tool. Prefer an EU region for this Malta project, and accept no nonzero creation cost without explicit approval. After creation, wait for `ACTIVE_HEALTHY`, inspect existing tables, apply the reviewed migrations, verify SQL/RLS/advisors, retrieve the public URL/publishable key and configure the real connection. Do not request secret keys or passwords in chat.
+
+Then complete the cloud checks for Phase 1 before proceeding to Phase 2. Vercel team authorisation can be completed independently; retry the same request after approval. Do not ask the user to reconnect or suggest the plugin again.
+
+## Phase 2 incremental update
+Added protected property catalog and basic create/edit/publish form with server-side validation and availability confirmation. Existing Supabase project `dheyhtcacrpusppkqolq` and Vercel project `prj_LFu5RiORQ4B5qxZBCsF62koe9HW6` were discovered in the preceding inspection; no cloud changes made. Phase 2 remains incomplete: media, features, full fields, private notes, preview, duplication, settings and cloud integration testing remain pending. Dependency installation failed (offline npm cache lacks pinned packages); typecheck, tests and build are not verified. Do not deploy as production-ready.

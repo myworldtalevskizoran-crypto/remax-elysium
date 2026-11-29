@@ -1,0 +1,512 @@
+[
+  {
+    "name": "Baħar iċ-Ċagħaq, In-Naxxar",
+    "council": "In-Naxxar",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Birkirkara",
+    "council": "Birkirkara",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Birżebbuġa",
+    "council": "Birżebbuġa",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Bormla",
+    "council": "Bormla",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Bubaqra, Iż-Żurrieq",
+    "council": "Iż-Żurrieq",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Burmarrad, San Pawl il-Baħar",
+    "council": "San Pawl il-Baħar",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Fleur-de-Lys, Birkirkara",
+    "council": "Birkirkara",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Floriana",
+    "council": "Floriana",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Għajnsielem",
+    "council": "Għajnsielem",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Gwardamanġa, Tal-Pietà",
+    "council": "Tal-Pietà",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħ'Attard",
+    "council": "Ħ'Attard",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħad-Dingli",
+    "council": "Ħad-Dingli",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Balzan",
+    "council": "Ħal Balzan",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Farruġ, Ħal Luqa",
+    "council": "Ħal Luqa",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Għargħur",
+    "council": "Ħal Għargħur",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Għaxaq",
+    "council": "Ħal Għaxaq",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Kirkop",
+    "council": "Ħal Kirkop",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Lija",
+    "council": "Ħal Lija",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Luqa",
+    "council": "Ħal Luqa",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Qormi",
+    "council": "Ħal Qormi",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Safi",
+    "council": "Ħal Safi",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħal Tarxien",
+    "council": "Ħal Tarxien",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħaż-Żabbar",
+    "council": "Ħaż-Żabbar",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ħaż-Żebbuġ (Malta)",
+    "council": "Ħaż-Żebbuġ (Malta)",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Baħrija, Ir-Rabat (Malta)",
+    "council": "Ir-Rabat (Malta)",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Belt Valletta",
+    "council": "Il-Belt Valletta",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Birgu",
+    "council": "Il-Birgu",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Fgura",
+    "council": "Il-Fgura",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Fontana",
+    "council": "Il-Fontana",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Il-Gudja",
+    "council": "Il-Gudja",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Gżira",
+    "council": "Il-Gżira",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Ħamrun",
+    "council": "Il-Ħamrun",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Kalkara",
+    "council": "Il-Kalkara",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Marsa",
+    "council": "Il-Marsa",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Mellieħa",
+    "council": "Il-Mellieħa",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Mosta",
+    "council": "Il-Mosta",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Il-Munxar",
+    "council": "Il-Munxar",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Il-Qala",
+    "council": "Il-Qala",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Il-Qrendi",
+    "council": "Il-Qrendi",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "In-Nadur",
+    "council": "In-Nadur",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "In-Naxxar",
+    "council": "In-Naxxar",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ir-Rabat (Għawdex)",
+    "council": "Ir-Rabat (Għawdex)",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Ir-Rabat (Malta)",
+    "council": "Ir-Rabat (Malta)",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Is-Siġġiewi",
+    "council": "Is-Siġġiewi",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Is-Swatar, Birkirkara",
+    "council": "Birkirkara",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Is-Swatar, L-Imsida",
+    "council": "L-Imsida",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Is-Swieqi",
+    "council": "Is-Swieqi",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ix-Xagħra",
+    "council": "Ix-Xagħra",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Ix-Xewkija",
+    "council": "Ix-Xewkija",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Ix-Xgħajra",
+    "council": "Ix-Xgħajra",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Iż-Żebbuġ (Għawdex)",
+    "council": "Iż-Żebbuġ (Għawdex)",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Iż-Żejtun",
+    "council": "Iż-Żejtun",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Iż-Żurrieq",
+    "council": "Iż-Żurrieq",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Kappara, San Ġwann",
+    "council": "San Ġwann",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Għarb",
+    "council": "L-Għarb",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "L-Għasri",
+    "council": "L-Għasri",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "L-Iklin",
+    "council": "L-Iklin",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Imdina",
+    "council": "L-Imdina",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Imġarr",
+    "council": "L-Imġarr",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Imqabba",
+    "council": "L-Imqabba",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Imsida",
+    "council": "L-Imsida",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Imtarfa",
+    "council": "L-Imtarfa",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "L-Isla",
+    "council": "L-Isla",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Madliena, Is-Swieqi",
+    "council": "Is-Swieqi",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Marsalforn, Iż-Żebbuġ (Għawdex)",
+    "council": "Iż-Żebbuġ (Għawdex)",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Marsaskala",
+    "council": "Marsaskala",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Marsaxlokk",
+    "council": "Marsaxlokk",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Paceville, San Ġiljan",
+    "council": "San Ġiljan",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Paola",
+    "council": "Paola",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Pembroke",
+    "council": "Pembroke",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "San Ġiljan",
+    "council": "San Ġiljan",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "San Ġwann",
+    "council": "San Ġwann",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "San Lawrenz",
+    "council": "San Lawrenz",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "San Pawl il-Baħar",
+    "council": "San Pawl il-Baħar",
+    "region": "Northern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Santa Luċija",
+    "council": "Santa Luċija",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Santa Luċija, Ta' Kerċem",
+    "council": "Ta' Kerċem",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Santa Venera",
+    "council": "Santa Venera",
+    "region": "Southern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "St Peter's, Ħaż-Żabbar",
+    "council": "Ħaż-Żabbar",
+    "region": "Port Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Ta' Kerċem",
+    "council": "Ta' Kerċem",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Ta' Sannat",
+    "council": "Ta' Sannat",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  },
+  {
+    "name": "Ta' Xbiex",
+    "council": "Ta' Xbiex",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Tal-Pietà",
+    "council": "Tal-Pietà",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Tal-Virtù, Ir-Rabat (Malta)",
+    "council": "Ir-Rabat (Malta)",
+    "region": "Western Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Tas-Sliema",
+    "council": "Tas-Sliema",
+    "region": "Eastern Region",
+    "island": "Malta"
+  },
+  {
+    "name": "Xlendi, Il-Munxar",
+    "council": "Il-Munxar",
+    "region": "Gozo Region",
+    "island": "Gozo"
+  }
+]

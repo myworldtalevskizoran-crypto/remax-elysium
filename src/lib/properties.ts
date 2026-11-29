@@ -1,0 +1,53 @@
+import 'server-only';
+import {publicDatabase} from './supabase/public';
+import {hasDatabase} from './env';
+import type {SearchFilters} from './search';
+export const PAGE_SIZE=12;
+export type Property={
+  id:string;reference:string;slug:string;title:string;description:string;transaction:'for-sale'|'to-rent';status:string;
+  price:number;bedrooms:number|null;bathrooms:number|null;total_area:number|null;internal_area:number|null;external_area:number|null;
+  location_name:string;location_slug:string;type_name:string;type_slug:string;
+  feature_names:string[];feature_slugs:string[];featured:boolean;exclusive:boolean;investment:boolean;
+  main_photo_path:string|null;main_photo_alt:string|null;imageUrl?:string|null;
+  availability_verified_at:string|null;updated_at:string;created_at:string;condition:string|null;furnishing:string|null;
+  seo_title:string|null;seo_description:string|null;
+};
+export type PropertyResult={state:'ready'|'unconfigured'|'error';properties:Property[];count:number|null};
+export async function searchProperties(filters:SearchFilters):Promise<PropertyResult> {
+  if(!hasDatabase())return {state:'unconfigured',properties:[],count:null};
+  try {
+    const db=publicDatabase();
+    let query=db.from('property_search').select('*',{count:'exact'}).eq('published',true).eq('status','available');
+    if(filters.transaction)query=query.eq('transaction',filters.transaction);
+    if(filters.location.length)query=query.in('location_slug',filters.location);
+    if(filters.type.length)query=query.in('type_slug',filters.type);
+    if(filters.feature.length)query=query.contains('feature_slugs',filters.feature);
+    if(filters.minPrice!==undefined)query=query.gte('price',filters.minPrice);
+    if(filters.maxPrice!==undefined)query=query.lte('price',filters.maxPrice);
+    if(filters.bedrooms!==undefined)query=query.gte('bedrooms',filters.bedrooms);
+    if(filters.bathrooms!==undefined)query=query.gte('bathrooms',filters.bathrooms);
+    if(filters.minArea!==undefined)query=query.gte('total_area',filters.minArea);
+    if(filters.maxArea!==undefined)query=query.lte('total_area',filters.maxArea);
+    if(filters.condition)query=query.eq('condition',filters.condition);
+    if(filters.furnishing)query=query.eq('furnishing',filters.furnishing);
+    if(filters.availableBy)query=query.lte('available_from',filters.availableBy);
+    if(filters.reference)query=query.eq('reference',filters.reference);
+    if(filters.collection==='investment')query=query.eq('investment',true);
+    if(filters.collection==='commercial')query=query.eq('commercial',true);
+    if(filters.collection==='luxury')query=query.contains('feature_slugs',['luxury-finish']);
+    if(filters.sort==='featured')query=query.order('featured',{ascending:false});
+    if(filters.sort==='price-asc'||filters.sort==='price-desc')query=query.order('price',{ascending:filters.sort==='price-asc'});
+    query=query.order('created_at',{ascending:false}).order('id').range((filters.page-1)*PAGE_SIZE,filters.page*PAGE_SIZE-1);
+    const {data,error,count}=await query;
+    if(error)throw error;
+    const properties=await Promise.all((data as Property[]).map(async p=>{
+      if(!p.main_photo_path)return {...p,imageUrl:null};
+      const {data}=await db.storage.from('property-photos').createSignedUrl(p.main_photo_path,3600);
+      return {...p,imageUrl:data?.signedUrl??null};
+    }));
+    return {state:'ready',properties,count:count??0};
+  }catch { return {state:'error',properties:[],count:null}; }
+}
+export function propertyPath(p:Pick<Property,'transaction'|'location_slug'|'slug'>) {
+  return `/properties/${p.transaction}/${p.location_slug}/${p.slug}`;
+}
