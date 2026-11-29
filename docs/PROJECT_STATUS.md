@@ -70,3 +70,7 @@ Then complete the cloud checks for Phase 1 before proceeding to Phase 2. Vercel 
 
 ## Phase 2 incremental update
 Added protected property catalog and basic create/edit/publish form with server-side validation and availability confirmation. Existing Supabase project `dheyhtcacrpusppkqolq` and Vercel project `prj_LFu5RiORQ4B5qxZBCsF62koe9HW6` were discovered in the preceding inspection; no cloud changes made. Phase 2 remains incomplete: media, features, full fields, private notes, preview, duplication, settings and cloud integration testing remain pending. Dependency installation failed (offline npm cache lacks pinned packages); typecheck, tests and build are not verified. Do not deploy as production-ready.
+
+## Contact and branding checkpoint before property importing
+
+GitHub commit 024ff47 contains the verified contact details, original 35850.png, responsive layout, floating WhatsApp, protected office settings and transactional CRM/outbox. Prior verification passed 21 tests and a Vercel Preview build. The preview-only enquiry credential is scoped to preview/mobile-branding. SMTP is postponed; missing delivery configuration must leave CRM records intact. The Preview admin login needs SUPABASE_SECRET_KEY and an active owner/admin profile. No production release has been authorised.
