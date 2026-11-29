@@ -10,7 +10,11 @@ Both public and administration routes render the original 1920 × 875 logo with 
 
 Chromium checks passed on the home, login and contact pages at 320, 390, 820 and 1440 CSS pixels. There was no document overflow. Header and footer logos loaded on white, phone and WhatsApp links used their respective numbers, and the mobile search form started within 365 CSS pixels of the top. The public and admin branch entry points are the Vercel branch alias root and /admin. Vercel team sign-in may be required before application sign-in.
 
-Next verification: complete the isolated browser publication lifecycle and smoke-test the final branch alias.
+A Chromium browser submitted 240011172-1602 using Single Property Import. The actual worker fetched the live RE/MAX Malta listing and all 19 originals. The acceptance stack used the built Next.js application, PostgreSQL with project migrations and PostgREST, and disposable local Auth and file-storage adapters. The review showed €1,100/month, 2 bedrooms, 2 bathrooms and the exact source description. Save as Draft, Publish Property from the catalog editor, anonymous filtered search and public property detail all passed. All 19 originals loaded in source order. Editing the published listing kept it public. Unpublish returned HTTP 404, republish restored HTTP 200, and confirmed deletion returned HTTP 404. The mobile admin menu worked and the review page fit at 320, 390, 820 and 1440 pixels.
+
+Import history retains completed jobs after deletion and suppresses stale review links. The source row is locked during sync enqueueing to prevent deleted listings from being recreated by concurrent scheduling. The isolated browser also verified bulk entry with both reference and URL, per-job cancellation and retry. All 27 automated tests, TypeScript validation and the release build passed. Automatic scheduling was tested in isolation and remains off in the shared project. SMTP remains deferred. No real listing was published or deleted during acceptance.
+
+**Owner review:** Open the stable Preview branch at `https://remax-elysium-git-preview-mobi-0adca8-myworldtalevskizoran-3135.vercel.app/admin`. Review drafts under Property Importer → Imported Properties. The Preview uses the existing shared catalog. Publishing a real listing there makes it eligible for the production catalog as well. Source availability estimates still require office confirmation. Production release and custom-domain changes require separate approval.
 
 ## Current Preview milestone
 

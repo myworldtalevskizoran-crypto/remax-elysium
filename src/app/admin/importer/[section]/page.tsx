@@ -40,7 +40,15 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
    if(q.ref)query=query.eq('reference',q.ref);if(q.state)query=query.eq('state',q.state);
    const r=await query.order('created_at',{ascending:false}).order('id').range(start,start+24);if(r.error)throw Error('Import history unavailable.');
    const jobs=r.data??[];
-   if(q.follow==='1'&&q.ref&&jobs[0]?.reference===q.ref&&jobs[0].state==='done')redirect(root+'review/'+jobs[0].reference);
+   const refs=[...new Set(jobs.map(j=>j.reference))];
+   const [sources,properties]=refs.length?await Promise.all([
+     db.from('property_imports').select('reference').in('reference',refs),
+     db.from('properties').select('reference,id').in('reference',refs),
+   ]):[{data:[],error:null},{data:[],error:null}];
+   if(sources.error||properties.error)throw Error('Cannot check current catalog entries.');
+   const linked=new Set(sources.data.map(s=>s.reference));
+   const ids=new Map(properties.data.map(p=>[p.reference,p.id]));
+   if(q.follow==='1'&&q.ref&&jobs[0]?.reference===q.ref&&jobs[0].state==='done'&&linked.has(q.ref))redirect(root+'review/'+jobs[0].reference);
    body=<><form className="toolbar"><input name="ref" placeholder="Filter by reference" defaultValue={q.ref}/><select name="state" defaultValue={q.state??''}><option value="">All results</option>{['pending','running','done','duplicate','failed','cancelled'].map(s=><option key={s}>{s}</option>)}</select><button>Filter history</button></form>
    {jobs.some(j=>['running','pending'].includes(j.state))&&<ImportProgress/>}
    {jobs.length===0&&<p>No matching import jobs.</p>}
@@ -48,9 +56,10 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
     <strong>{j.reference} · {j.kind} · {j.state}</strong><p>{date(j.updated_at)} · {j.detail||'Waiting for the background worker.'}</p>
     {j.payload?.photos&&<p>{j.media.length} stored images · {j.payload.photos.length} source gallery entries</p>}
     {Object.keys(j.changes).length>0&&<details><summary>Compare changes ({Object.keys(j.changes).length})</summary><pre>{JSON.stringify(j.changes,null,2)}</pre></details>}
-    {j.state==='done'&&<Link className="text-link" href={root+'review/'+j.reference}>Review property</Link>}
-    {j.state==='duplicate'&&<Duplicate reference={j.reference}/>}
-    {['pending','cancelled','failed'].includes(j.state)&&<form action={manageJob}><input type="hidden" name="id" value={j.id}/><button name="action" value={j.state==='pending'?'cancel':'retry'}>{j.state==='pending'?'Cancel pending import':'Retry import'}</button></form>}
+    {j.state==='done'&&linked.has(j.reference)&&<Link className="text-link" href={root+'review/'+j.reference}>Review property</Link>}
+    {j.state==='duplicate'&&(linked.has(j.reference)||ids.has(j.reference))&&<Duplicate reference={j.reference} linked={linked.has(j.reference)} id={ids.get(j.reference)}/>}
+    {['done','duplicate'].includes(j.state)&&!linked.has(j.reference)&&!ids.has(j.reference)&&<p>This property has been removed from the catalogue.</p>}
+    {['pending','cancelled','failed'].includes(j.state)&&(j.kind!=='sync'||linked.has(j.reference))&&<form action={manageJob}><input type="hidden" name="id" value={j.id}/><button name="action" value={j.state==='pending'?'cancel':'retry'}>{j.state==='pending'?'Cancel pending import':'Retry import'}</button></form>}
    </article>)}</div>{pages(r.count)}</>;
  }else{
    let list=db.from('property_imports').select('reference,revision,review,source_state,synced_at,property_id,snapshot,properties(title,published,updated_at)',{count:'exact'});
@@ -73,9 +82,8 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
  {q.error&&<p role="alert">The request could not be completed. {q.error==='references'?'Enter valid RE/MAX Malta references or listing URLs.':q.error==='approval'?'Review incomplete or changed listings individually, then retry.':'Refresh the page and check the submitted values.'}</p>}
  {q.saved&&<p role="status">Settings saved.</p>}{q.approved&&<p role="status">{q.approved} listing(s) published.</p>}{body}</section>;
 }
-async function Duplicate({reference}:{reference:string}){
- const {db}=await requireAdmin();const [s,p]=await Promise.all([db.from('property_imports').select('reference').eq('reference',reference).maybeSingle(),db.from('properties').select('id').eq('reference',reference).maybeSingle()]);
- return <div className="toolbar">{p.data&&<Link href={'/admin/properties/'+p.data.id}>View existing property</Link>}
- {s.data?<><Link href={root+'review/'+reference}>Compare changes</Link><form action={queue}><input type="hidden" name="items" value={reference}/><button name="operation" value="sync">Update existing property</button></form></>:<form action={linkExisting}><input type="hidden" name="ref" value={reference}/><button>Link existing property for comparison</button></form>}
+function Duplicate({reference,linked,id}:{reference:string;linked:boolean;id?:string}){
+ return <div className="toolbar">{id&&<Link href={'/admin/properties/'+id}>View existing property</Link>}
+ {linked?<><Link href={root+'review/'+reference}>Compare changes</Link><form action={queue}><input type="hidden" name="items" value={reference}/><button name="operation" value="sync">Update existing property</button></form></>:<form action={linkExisting}><input type="hidden" name="ref" value={reference}/><button>Link existing property for comparison</button></form>}
  <Link href={root+'single'}>Skip import</Link></div>;
 }

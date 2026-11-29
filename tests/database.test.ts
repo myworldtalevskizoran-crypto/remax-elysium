@@ -220,3 +220,19 @@ it('publishes a draft, keeps edits public, unpublishes, republishes and deletes 
  expect(await visible()).toBe(0);
  expect((await db.query("select property_id from enquiries where email='lifecycle@example.invalid'")).rows).toEqual([{property_id:null}]);
 });
+
+it('schedules only due syncs, keeps queued references unique, and skips deleted sync targets',async()=>{
+ await db.query("update import_settings set auto_sync=false,next_run=now()-interval '1 hour'");
+ expect((await db.query<{n:number}>('select schedule_imports(false) n')).rows[0].n).toBe(0);
+ await db.query("insert into property_imports(reference,snapshot,mapped) values('999999999-491','{}','{}'),('999999999-492','{}','{}')");
+ await db.query("update import_settings set auto_sync=true,interval_hours=24");
+ const scheduled=await db.query<{n:number}>('select schedule_imports(false) n');
+ expect(scheduled.rows[0].n).toBeGreaterThanOrEqual(2);
+ expect((await db.query<{n:number}>('select schedule_imports(false) n')).rows[0].n).toBe(0);
+ await asRole('authenticated',owner,async()=>{
+   const repeated=await db.query<{n:number}>("select queue_imports(array['999999999-491','999999999-492'],'sync') n");
+   expect(repeated.rows[0].n).toBe(0);
+   const absent=await db.query<{n:number}>("select queue_imports(array['999999999-9999'],'sync') n");
+   expect(absent.rows[0].n).toBe(0);
+ });
+});
