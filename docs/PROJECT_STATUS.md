@@ -74,3 +74,7 @@ Added protected property catalog and basic create/edit/publish form with server-
 ## Contact and branding checkpoint before property importing
 
 GitHub commit 024ff47 contains the verified contact details, original 35850.png, responsive layout, floating WhatsApp, protected office settings and transactional CRM/outbox. Prior verification passed 21 tests and a Vercel Preview build. The preview-only enquiry credential is scoped to preview/mobile-branding. SMTP is postponed; missing delivery configuration must leave CRM records intact. The Preview admin login needs SUPABASE_SECRET_KEY and an active owner/admin profile. No production release has been authorised.
+
+## Importer milestone 1 — source adapter
+
+Tested live listing HTML and the gallery's first original published image for all three supplied references. 240011172-1560: €3,900, 3 bedrooms/3 bathrooms, 180 m² total, 30 gallery URLs. 240011172-1602: €1,100, 2/2, 19 gallery URLs. 240291068-3242: €8,500, 4/4, 25 gallery URLs. First images were 1500 × 1200. The public pages expose a probability of availability, not a confirmed status. No source agent is copied. Finished-floor areas and furnishing are left empty unless explicitly identified. Source access and gallery checks run server-side against fixed origins and their current robots rules.
