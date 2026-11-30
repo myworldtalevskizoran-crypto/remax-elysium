@@ -49,11 +49,13 @@ export default async function ImportScreen({params,searchParams}:{params:Promise
    const linked=new Set(sources.data.map(s=>s.reference));
    const ids=new Map(properties.data.map(p=>[p.reference,p.id]));
    if(q.follow==='1'&&q.ref&&jobs[0]?.reference===q.ref&&jobs[0].state==='done'&&linked.has(q.ref))redirect(root+'review/'+jobs[0].reference);
+   if(q.follow==='1'&&jobs[0]?.reference===q.ref&&['pending','running'].includes(jobs[0].state))redirect(root+'progress/'+jobs[0].id);
    body=<><form className="toolbar"><input name="ref" placeholder="Filter by reference" defaultValue={q.ref}/><select name="state" defaultValue={q.state??''}><option value="">All results</option>{['pending','running','done','duplicate','failed','cancelled'].map(s=><option key={s}>{s}</option>)}</select><button>Filter history</button></form>
    {jobs.some(j=>['running','pending'].includes(j.state))&&<ImportProgress/>}
    {jobs.length===0&&<p>No matching import jobs.</p>}
    <div className="admin-catalog">{jobs.map(j=><article className="admin-list-row" key={j.id}>
     <strong>{j.reference} · {j.kind} · {j.state}</strong><p>{date(j.updated_at)} · {j.detail||'Waiting for the background worker.'}</p>
+    {['pending','running'].includes(j.state)&&<Link className="text-link" href={root+'progress/'+j.id}>View live import</Link>}
     {j.payload?.photos&&<p>{j.media.length} stored images · {j.payload.photos.length} source gallery entries</p>}
     {Object.keys(j.changes).length>0&&<details><summary>Compare changes ({Object.keys(j.changes).length})</summary><pre>{JSON.stringify(j.changes,null,2)}</pre></details>}
     {j.state==='done'&&linked.has(j.reference)&&<Link className="text-link" href={root+'review/'+j.reference}>Review property</Link>}

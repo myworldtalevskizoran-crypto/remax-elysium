@@ -1,5 +1,20 @@
 # Project status — 30 November 2026
 
+## Faster single-property import and progressive review
+
+Verified starting commit 70dc5b15743f6cc2ce2c0bd4099d008d5d247ace, Vercel READY at https://remax-elysium-e0s4f6f3k-myworldtalevskizoran-3135.vercel.app. The branch alias continues to follow preview/mobile-branding.
+
+Hosted worker version 2 is active with JWT and the existing private worker token. The queue now wakes after commit, falls back to the existing 30-second cron, persists each ordered batch, pipelines two original images, and reuses source-versioned photos on sync. Private progress shows details and signed previews before the publishing editor opens. A deferred database check rejects a published imported gallery with all source photos deselected. Migrations import_progress and audience_metrics applied on the existing project. No live property was created, edited or deleted by the benchmark.
+
+| Live reference | Source photos | Historical queue-to-finish | New details ready | New cold benchmark complete |
+| --- | ---: | ---: | ---: | ---: |
+| 240231027-171 | 14 | 158.6 s | 2.65 s | 9.24 s |
+| 240041071-86 | 1 | 23.9 s | 0.94 s | 1.59 s |
+
+For 14 originals, the current run measured 304 ms reading the HTML, 21 ms parsing including 1 ms of image discovery, 4,679 ms combined image downloads, 5 ms inspection and hashing, 2,747 ms combined uploads and 637 ms of measured job checkpoints. For one original the same counters were 338, 21, 1, 128, 1, 187 and 100 ms. Parallel operation times overlap. An unchanged-gallery sync benchmark read all 14 versioned assets from the stored gallery index; zero photo downloads and uploads, 2.07 s total. Benchmarks used live source and real private Storage, cleaned up their own files and skipped the final catalogue transaction. Historical jobs include the catalogue commit; the old worker did not measure individual stages. Results are individual observations, not guaranteed latency.
+
+29 isolated tests passed, including the property lifecycle, RLS and CRM without SMTP. TypeScript and the production build passed; ESLint returned zero errors. Pending: updated public header/editorial shelves, source-linked knowledge centre with CMS, reduced prices, mobile/desktop acceptance and authenticated Preview-only publication isolation. Production and Preview share a database.
+
 ## Optimisation release
 
 Baseline and recovery branch: `checkpoint/before-homepage-20261130` at `080bfd5`. Preview branch: `preview/mobile-branding`. The property editor now defaults unknown/draft availability to Available in the form. Saving privately does not verify availability. Publishing explicitly confirms it. Titles and unique reference-based slugs are generated when blank. Existing listing data was not backfilled.

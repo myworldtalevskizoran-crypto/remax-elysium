@@ -8,6 +8,6 @@ export function publicationError(error:{code:string;message:string}){
   if(error.message.includes('source status'))return 'source';
   if(error.message.includes('confirmation does not match'))return 'confirmation';
   if(error.message.includes('active import job'))return 'busy';
-  if(/photos|media selection/i.test(error.message))return 'media';
+  if(/original photo|photos|media selection/i.test(error.message))return 'media';
   return 'save';
 }

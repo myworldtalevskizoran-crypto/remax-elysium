@@ -35,7 +35,8 @@ function numeric(value:unknown) {
   const n=Number(value);
   return Number.isFinite(n)&&n>=0?n:null;
 }
-export function extract(html:string, ref:string) {
+export type Timings=Record<string,number>;
+export function extract(html:string, ref:string,metrics:Timings={}) {
   const dom=parse(html);
   const json=dom.querySelectorAll('script[type="application/ld+json"]').flatMap(el=>{
     try {const raw=JSON.parse(el.rawText);return [raw].flat().flatMap(x=>x?.['@graph']??x);}catch{return [];}
@@ -48,6 +49,7 @@ export function extract(html:string, ref:string) {
   const text=(value:unknown)=>typeof value==='string'?parse(value.replace(/<br\s*\/?>|<\/p>/gi,'\n')).text.trim():null;
   const overview=dom.querySelector('#property-overview')?.structuredText??'';
   const area=(label:string)=>numeric(overview.match(new RegExp(label+'\\s*:\\s*([\\d.]+)\\s*sqm','i'))?.[1]);
+  const galleryStart=performance.now();
   let images:string[]=[];
   const gallery=dom.querySelector('.listing-action--gallery')?.getAttribute('onclick');
   if(gallery){
@@ -56,6 +58,7 @@ export function extract(html:string, ref:string) {
     try {images=JSON.parse(payload);}catch{throw new SourceError('invalid','Unable to read the published gallery order.');}
   }else if(Array.isArray(entity.image))images=entity.image;
   const photos=[...new Set(images.map(photoURL))];
+  metrics.discovery_ms=Math.round(performance.now()-galleryStart);
   const description=text(dom.querySelector('.main-description--description')?.structuredText) || text(json.description);
   const availability=String(offer.availability??'').split('/').pop();
   const status: string|null = ({SoldOut:'sold',Discontinued:'temporarily-unavailable',OutOfStock:'temporarily-unavailable',InStock:'available'} as Record<string,string>)[availability??'']??null;
@@ -103,17 +106,30 @@ async function allowed(url:string){
   if(item.rules.isAllowed(url,product)===false)throw new SourceError('restricted','Robots rules disallow this resource.');
   const delay=item.rules.getCrawlDelay(product);
   if(delay && delay>2)throw new SourceError('restricted','Source crawl delay exceeds the configured pace. Request an authorised export.');
+  return Math.max(350,(delay||0)*1000);
 }
-export async function retrieve(ref:string){
+const nextStart=new Map<string,number>();
+async function pacedRequest(url:string){
+  const spacing=await allowed(url);
+  const origin=new URL(url).origin;
+  const at=Math.max(Date.now(),nextStart.get(origin)||0);
+  nextStart.set(origin,at+spacing);
+  if(at>Date.now())await new Promise(resolve=>setTimeout(resolve,at-Date.now()));
+  return request(url);
+}
+export async function retrieve(ref:string,metrics:Timings={}){
+  const start=performance.now();
   let url='https://'+host+'/'+reference(ref);
   for(let i=0;i<4;i++){
-    await allowed(url);const res=await request(url);
+    const res=await pacedRequest(url);
     if([301,302,303,307,308].includes(res.status)){
       const next=new URL(res.headers.get('location')??'',url);
       if(reference(next.href)!==ref)throw new SourceError('restricted','Source redirect is outside the approved listing.');
       url=next.href;continue;
     }
-    check(res);return extract(new TextDecoder().decode(await bytes(res,3500000)),ref);
+    check(res);const html=new TextDecoder().decode(await bytes(res,3500000));
+    const parsedAt=performance.now();metrics.page_ms=Math.round(parsedAt-start);
+    const snap=extract(html,ref,metrics);metrics.extract_ms=Math.round(performance.now()-parsedAt);return snap;
   }
   throw new SourceError('temporary','Too many source redirects.');
 }
@@ -124,9 +140,10 @@ export function inspectImage(data:Uint8Array){
     throw new SourceError('invalid','Unsupported image format or dimensions.');
   return {type,width,height,mime:'image/'+(type==='jpg'?'jpeg':type)};
 }
-export async function retrievePhoto(value:string){
-  const url=photoURL(value);await allowed(url);const r=await request(url);check(r);
+export async function retrievePhoto(value:string,metrics:Timings={}){
+  const start=performance.now();const url=photoURL(value);const r=await pacedRequest(url);check(r);
   if(!r.headers.get('content-type')?.startsWith('image/'))throw new SourceError('restricted','Photograph endpoint did not return an image.');
   const data=await bytes(r,15728640);
-  return {data,...inspectImage(data)};
+  const received=performance.now();metrics.download_ms=Math.round(received-start);
+  const image=inspectImage(data);metrics.inspect_ms=Math.round(performance.now()-received);return {data,...image};
 }

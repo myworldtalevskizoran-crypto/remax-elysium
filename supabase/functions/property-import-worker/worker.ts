@@ -1,5 +1,5 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
-import {retrieve,retrievePhoto,SourceError,type Snapshot} from './source.ts';
+import {retrieve,retrievePhoto,SourceError,type Timings,type Snapshot} from './source.ts';
 
 export const normalise=(s:string)=>s.toLowerCase().replaceAll('ħ','h').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 type Media={url:string;path:string;width:number;height:number;alt:string};
@@ -24,40 +24,73 @@ export async function runWorker(db:SupabaseClient){
   const {data,error}=await db.rpc('claim_import');
   if(error)throw new Error('Cannot claim queued work.');
   const job=data?.[0];if(!job)return 'idle';
+  const timings:Timings={...job.timings};
+  const start=Date.now();
   async function save(patch:Record<string,unknown>){
-    const r=await db.from('import_jobs').update({...patch,updated_at:new Date().toISOString()})
+    const writing=Date.now();
+    const r=await db.from('import_jobs').update({timings,...patch,updated_at:new Date().toISOString()})
       .eq('id',job.id).eq('token',job.token).eq('state','running').select('id').single();
+    timings.db_ms=(timings.db_ms||0)+Date.now()-writing;
     if(r.error)throw new Error('The job lease is no longer available.');
   }
   try {
     const {data:cfg,error:cfgError}=await db.from('import_settings').select('*').single();
     if(cfgError)throw new Error('Settings unavailable.');
-    const snap:Snapshot=job.payload??await retrieve(job.reference);
-    if(!job.payload)await save({payload:snap});
+    const snap:Snapshot=job.payload??await retrieve(job.reference,timings);
+    if(!job.payload)await save({payload:snap,details_ready_at:new Date().toISOString(),detail:'Listing details are ready. Retrieving original photographs.'});
     const media:Media[]=job.media??[];
-    const end=Math.min(snap.photos.length,media.length+cfg.batch_size);
-    for(let i=media.length;i<end;i++){
-      await new Promise(resolve=>setTimeout(resolve,2050));
-      const url=snap.photos[i];
+    const existing=job.kind==='sync'?await db.from('property_imports').select('media').eq('reference',job.reference).maybeSingle():null;
+    if(existing?.error)throw Error('Cannot load stored gallery.');
+    const previous=new Map<string,Media>((existing?.data?.media??[]).map((m:Media)=>[m.url,m]));
+    const width=Math.min(2,cfg.batch_size);
+    async function original(url:string,i:number):Promise<Media>{
+      const alt=(snap.title??snap.reference)+' – photograph '+(i+1);
+      const prior=previous.get(url);
+      // The media service versions these asset URLs with a UUID. Non-versioned
+      // identifiers are downloaded and compared by digest on every sync.
+      if(prior&&/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.[a-z]+$/i.test(url)){
+        timings.reused=(timings.reused||0)+1;return {...prior,alt};
+      }
+      const sample:Timings={};
       let photo;
-      try{photo=await retrievePhoto(url);}catch(e){
-        if(e instanceof SourceError && e.kind==='removed')throw new SourceError('invalid','A gallery photo is missing. The property itself has not been marked removed.');
+      try{photo=await retrievePhoto(url,sample);}catch(e){
+        if(e instanceof SourceError && e.kind==='removed')throw new SourceError('invalid','A gallery photo is missing. Property availability is unchanged.');
         throw e;
       }
+      const hashStart=Date.now();
       const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',photo.data.buffer as ArrayBuffer)),x=>x.toString(16).padStart(2,'0')).join('');
-      const path='imports/'+snap.reference+'/'+digest+'.'+photo.type;
+      const path=(job.benchmark?'benchmarks/'+job.id:'imports/'+snap.reference)+'/'+digest+'.'+photo.type;
+      const uploadStart=Date.now();
       const uploaded=await db.storage.from('property-photos').upload(path,photo.data,{contentType:photo.mime,upsert:false});
-      if(uploaded.error && !/already exists|duplicate/i.test(uploaded.error.message))throw new Error('Original photograph could not be stored.');
-      if(!media.some(m=>m.url===url))media.push({url,path,width:photo.width,height:photo.height,alt:(snap.title??snap.reference)+' – photograph '+(i+1)});
-      await save({media});
+      if(uploaded.error && !/already exists|duplicate/i.test(uploaded.error.message))throw Error('Original photograph could not be stored.');
+      timings.upload_ms=(timings.upload_ms||0)+Date.now()-uploadStart;
+      timings.process_ms=(timings.process_ms||0)+sample.inspect_ms+uploadStart-hashStart;
+      timings.download_ms=(timings.download_ms||0)+sample.download_ms;
+      return {url,path,width:photo.width,height:photo.height,alt};
+    }
+    // Store each completed group in source order. A crashed invocation resumes
+    // from this durable prefix. The DB lease permits one active source job.
+    while(media.length<snap.photos.length && Date.now()-start<45000){
+      const offset=media.length;
+      const group=await Promise.allSettled(snap.photos.slice(offset,offset+width).map((url,i)=>original(url,offset+i)));
+      for(const result of group){
+        if(result.status==='rejected'){await save({media});throw result.reason;}
+        media.push(result.value);
+      }
+      await save({media,detail:'Storing original photographs.'});
     }
     if(media.length<snap.photos.length){
-      await save({state:'pending',lease_until:null,due:new Date(Date.now()+2100).toISOString(),detail:'Gallery download in progress.'});return 'progress';
+      await save({state:'pending',lease_until:null,due:new Date().toISOString(),detail:'Continuing gallery from saved progress.'});return 'progress';
     }
     // The gallery may reference identical bytes more than once. Keep the first occurrence.
     const unique=media.filter((p,i)=>media.findIndex(other=>other.path===p.path)===i);
     if(unique.length!==media.length)await save({media:unique});
     const fields=await mappedFields(db,snap,cfg.default_agent);
+    if(job.benchmark){
+      const paths=unique.map(item=>item.path).filter(path=>path.startsWith('benchmarks/'+job.id+'/'));
+      if(paths.length){const removed=await db.storage.from('property-photos').remove(paths);if(removed.error)throw Error('Benchmark cleanup pending.');}
+      await save({state:'done',lease_until:null,detail:'Benchmark complete. Catalogue untouched.'});return 'done';
+    }
     const finish=await db.rpc('finish_import',{job:job.id,worker:job.token,fields});
     if(finish.error)throw new Error('Draft transaction failed. Review database constraints and retry.');
     return 'done';
