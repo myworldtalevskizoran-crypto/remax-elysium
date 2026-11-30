@@ -18,5 +18,16 @@ export const getCompany = cache(async () => {
   const {data} = await db.from('website_settings').select('key,value').in('key', ['company', 'office_contact']);
   const place = locality.safeParse(data?.find(row => row.key === 'company')?.value);
   const contact = officeContactSchema.safeParse(data?.find(row => row.key === 'office_contact')?.value);
-  return {...defaults, ...(place.success ? place.data : {}), ...(contact.success ? contact.data : officeContact)};
+  const info=contact.success?contact.data:officeContact;
+  const identity=contact.data;
+  return {...defaults,...info,name:identity?.name??defaults.name,slogan:identity?.slogan??defaults.slogan,domain:identity?.domain??defaults.domain,
+    officeLocality:identity?.officeLocality??(place.success?place.data.officeLocality:defaults.officeLocality),country:identity?.country??(place.success?place.data.country:defaults.country)};
+});
+
+import {defaultHomepage,homepageSchema} from './homepage';
+export const getHomepage=cache(async()=>{
+  if(!hasDatabase())return defaultHomepage;
+  const {data}=await publicDatabase().from('website_settings').select('value').eq('key','homepage').maybeSingle();
+  const parsed=homepageSchema.safeParse(data?.value);
+  return parsed.success?parsed.data:defaultHomepage;
 });

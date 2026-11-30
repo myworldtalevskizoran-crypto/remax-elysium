@@ -13,11 +13,13 @@ export type Property={
   seo_title:string|null;seo_description:string|null;
 };
 export type PropertyResult={state:'ready'|'unconfigured'|'error';properties:Property[];count:number|null};
-export async function searchProperties(filters:SearchFilters):Promise<PropertyResult> {
+export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, references:string[]=[]):Promise<PropertyResult> {
   if(!hasDatabase())return {state:'unconfigured',properties:[],count:null};
   try {
     const db=publicDatabase();
     let query=db.from('property_search').select('*',{count:'exact'}).eq('published',true).eq('status','available');
+    if(references.length)query=query.in('reference',references);
+    if(filters.collection==='exclusive'||filters.collection==='featured')query=query.eq(filters.collection,true);
     if(filters.transaction)query=query.eq('transaction',filters.transaction);
     if(filters.location.length)query=query.in('location_slug',filters.location);
     if(filters.type.length)query=query.in('type_slug',filters.type);
@@ -37,14 +39,16 @@ export async function searchProperties(filters:SearchFilters):Promise<PropertyRe
     if(filters.collection==='luxury')query=query.contains('feature_slugs',['luxury-finish']);
     if(filters.sort==='featured')query=query.order('featured',{ascending:false});
     if(filters.sort==='price-asc'||filters.sort==='price-desc')query=query.order('price',{ascending:filters.sort==='price-asc'});
-    query=query.order('created_at',{ascending:false}).order('id').range((filters.page-1)*PAGE_SIZE,filters.page*PAGE_SIZE-1);
+    query=query.order('created_at',{ascending:false}).order('id').range((filters.page-1)*PAGE_SIZE,(filters.page-1)*PAGE_SIZE+(references.length||limit)-1);
     const {data,error,count}=await query;
     if(error)throw error;
-    const properties=await Promise.all((data as Property[]).map(async p=>{
-      if(!p.main_photo_path)return {...p,imageUrl:null};
-      const {data}=await db.storage.from('property-photos').createSignedUrl(p.main_photo_path,3600);
-      return {...p,imageUrl:data?.signedUrl??null};
-    }));
+    const rows=data as Property[];
+    if(references.length)rows.sort((a,b)=>references.indexOf(a.reference)-references.indexOf(b.reference));
+    const selected=rows.slice(0,limit);
+    const paths=selected.flatMap(row=>row.main_photo_path?[row.main_photo_path]:[]);
+    const signed=paths.length?await db.storage.from('property-photos').createSignedUrls(paths,3600):null;
+    const urls=new Map(signed?.data?.map(item=>[item.path,item.signedUrl]));
+    const properties=selected.map(row=>({...row,imageUrl:row.main_photo_path?urls.get(row.main_photo_path)??null:null}));
     return {state:'ready',properties,count:count??0};
   }catch { return {state:'error',properties:[],count:null}; }
 }

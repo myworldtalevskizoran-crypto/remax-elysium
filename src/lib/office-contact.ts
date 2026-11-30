@@ -4,6 +4,9 @@ const phone = z.string().trim().max(25).regex(/^\+[1-9][\d ]+$/)
   .refine(value => /^\+[1-9]\d{7,14}$/.test(value.replaceAll(' ', '')), 'Use an international phone number.');
 
 export const officeContactSchema = z.object({
+  name:z.string().trim().min(1).max(100).optional(), slogan:z.string().trim().min(1).max(120).optional(),
+  domain:z.string().trim().regex(/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/).max(250).optional(),
+  officeLocality:z.string().trim().min(1).max(100).optional(),country:z.string().trim().min(1).max(100).optional(),
   phone,
   whatsapp: phone,
   email: z.email().max(254),

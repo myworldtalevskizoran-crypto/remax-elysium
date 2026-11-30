@@ -24,11 +24,13 @@ export const locations = official.map(row => {
   return {...row,name,slug,officialName:row.name,isCouncil:row.name===row.council,aliases};
 }).sort((a,b)=>a.name.localeCompare(b.name,'en'));
 
+export const commercialNames=['Commercial Property','Office','Retail Space','Restaurant','Warehouse','Garage','Land','Development Site',
+  'Shop','Bar and Café','Takeaway','Industrial Property','Showroom','Hotel','Guesthouse','Commercial Building','Business Premises'];
 export const propertyTypes = [
   'Apartment','Penthouse','Maisonette','Duplex','Villa','Semi-detached Villa','Detached Villa',
-  'Townhouse','Terraced House','House of Character','Farmhouse','Studio Apartment','Palazzo',
-  'Commercial Property','Office','Retail Space','Restaurant','Warehouse','Garage','Land','Development Site','Entire Residential Block',
-].map(name=>({name,slug:slugify(name),commercial:['Commercial Property','Office','Retail Space','Restaurant','Warehouse','Garage','Land','Development Site'].includes(name)}));
+  'Townhouse','Terraced House','House of Character','Farmhouse','Studio Apartment','Palazzo','Entire Residential Block',
+  ...commercialNames,
+].map(name=>({name,slug:slugify(name),commercial:commercialNames.includes(name)}));
 
 export const features = [
   'Sea view','Seafront','Swimming pool','Private pool','Communal pool','Terrace','Balcony','Garden',

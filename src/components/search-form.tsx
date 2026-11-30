@@ -14,7 +14,7 @@ export function SearchForm({filters,hero=false}:{filters?:SearchFilters;hero?:bo
       <label className="filter-field"><span className="field-label">Maximum price</span><input type="number" name="maxPrice" min="0" step="1" defaultValue={filters?.maxPrice} placeholder="No maximum" inputMode="numeric"/></label>
       <button className="button primary search-button" type="submit"><Search size={18} aria-hidden="true"/>Search properties</button>
     </div>
-    <details className="advanced-filters" open={!hero&&Boolean(filters&&(filters.feature.length||filters.minPrice!==undefined||filters.bedrooms!==undefined||filters.bathrooms!==undefined||filters.reference||filters.condition||filters.furnishing||filters.availableBy||filters.minArea!==undefined||filters.maxArea!==undefined||filters.collection))}>
+    <details id="detailed-search" className="advanced-filters" open={!hero&&Boolean(filters)||Boolean(filters&&(filters.feature.length||filters.minPrice!==undefined||filters.bedrooms!==undefined||filters.bathrooms!==undefined||filters.reference||filters.condition||filters.furnishing||filters.availableBy||filters.minArea!==undefined||filters.maxArea!==undefined||filters.collection))}>
       <summary><SlidersHorizontal size={16} aria-hidden="true"/>More filters{Boolean(filters?.feature.length)&&` (${filters!.feature.length})`}</summary>
       <div className="advanced-panel">
         <div className="form-grid">
@@ -27,7 +27,7 @@ export function SearchForm({filters,hero=false}:{filters?:SearchFilters;hero?:bo
           <label>Furnishing<select name="furnishing" defaultValue={filters?.furnishing??''}><option value="">Any furnishing</option>{furnishings.map(x=><option key={x} value={x}>{x.replaceAll('-',' ')}</option>)}</select></label>
           <label>Available by<input name="availableBy" type="date" defaultValue={filters?.availableBy}/></label>
           <label>Property reference<input name="reference" maxLength={80} defaultValue={filters?.reference} placeholder="Enter reference"/></label>
-          <label>Collection<select name="collection" defaultValue={filters?.collection??''}><option value="">All properties</option><option value="luxury">Luxury properties</option><option value="investment">Investment opportunities</option><option value="commercial">Commercial properties</option></select></label>
+          <label>Collection<select name="collection" defaultValue={filters?.collection??''}><option value="">All properties</option><option value="featured">Featured properties</option><option value="exclusive">Exclusive properties</option><option value="luxury">Luxury properties</option><option value="investment">Investment opportunities</option><option value="commercial">Commercial properties</option></select></label>
         </div>
         <fieldset className="feature-options"><legend>Make it yours</legend><div>{features.map(x=><label key={x.slug}><input type="checkbox" name="feature" value={x.slug} defaultChecked={filters?.feature.includes(x.slug)}/><span>{x.name}</span></label>)}</div></fieldset>
         <button className="button primary" type="submit">Apply filters</button>

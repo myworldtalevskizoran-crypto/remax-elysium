@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {MessageCircle, Phone, MapPin} from 'lucide-react';
+import {enquiryTypes} from '@/lib/lead';
 import {z} from 'zod';
 import {EnquiryForm} from '@/components/enquiry-form';
 import {getCompany} from '@/lib/settings';
@@ -7,9 +8,9 @@ import {hasDatabase} from '@/lib/env';
 import {whatsappUrl} from '@/lib/whatsapp';
 export const metadata={title:'Contact our Gżira office',alternates:{canonical:'/contact'}};
 
-export default async function Contact({searchParams}:{searchParams:Promise<{intent?:string;property?:string}>}) {
+export default async function Contact({searchParams}:{searchParams:Promise<{intent?:string;property?:string;type?:string|string[];location?:string|string[]}>}) {
   const [c,params] = await Promise.all([getCompany(),searchParams]);
-  const intent = z.enum(['buy','rent','sell','let','property','viewing']).catch('property').parse(params.intent);
+  const intent = z.enum(enquiryTypes).catch('general').parse(params.intent);
   const property = z.uuid().safeParse(params.property);
   const address = [c.address,c.officeLocality,c.country].join(', ');
   const contactAvailable = hasDatabase() && Boolean(process.env.WEBSITE_ENQUIRY_TOKEN || process.env.SUPABASE_SECRET_KEY);
@@ -22,7 +23,7 @@ export default async function Contact({searchParams}:{searchParams:Promise<{inte
         <a className="button primary" href={whatsappUrl(c.whatsapp)}><MessageCircle size={18}/>WhatsApp {c.whatsapp}</a>
         <a className="button secondary" href={'tel:'+c.phone.replaceAll(' ','')}><Phone size={18}/>Call {c.phone}</a>
       </div>
-      <EnquiryForm key={intent+params.property} id={randomUUID()} intent={intent} property={property.success?property.data:''} available={contactAvailable} email={c.email}/>
+      <EnquiryForm key={intent+params.property} id={randomUUID()} intent={intent} property={property.success?property.data:''} defaults={{location:[params.location].flat().filter(Boolean).join(', ').slice(0,280),type:[params.type].flat().filter(Boolean).join(', ').slice(0,160)}} available={contactAvailable} email={c.email}/>
     </section><aside className="contact-panel">
       <h2>{c.name}</h2><p className="footer-slogan">{c.slogan}</p>
       <div className="contact-item"><h3>Our office</h3><p>{address}</p></div>

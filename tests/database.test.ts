@@ -45,10 +45,10 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{await db?.close();});
 describe('PostgreSQL schema and access control',()=>{
-  it('loads 85 official localities, all 68 councils, 22 types and 25 features',async()=>{
+  it('loads 85 official localities, all 68 councils, 31 types and 25 features',async()=>{
     const r=await db.query<{total:number;councils:number}>('select count(*)::int total,count(distinct council_name)::int councils from locations');
     expect(r.rows[0]).toEqual({total:85,councils:68});
-    expect((await db.query<{n:number}>('select count(*)::int n from property_types')).rows[0].n).toBe(22);
+    expect((await db.query<{n:number}>('select count(*)::int n from property_types')).rows[0].n).toBe(31);
     expect((await db.query<{n:number}>('select count(*)::int n from features')).rows[0].n).toBe(25);
   });
   it('enables RLS on every public table',async()=>{
@@ -235,4 +235,18 @@ it('schedules only due syncs, keeps queued references unique, and skips deleted 
    const absent=await db.query<{n:number}>("select queue_imports(array['999999999-9999'],'sync') n");
    expect(absent.rows[0].n).toBe(0);
  });
+});
+
+it('records a qualified valuation and owner submission once without email transport',async()=>{
+ const id='12345678-54aa-4011-a2ba-777999000011';
+ const submit=(phone:string)=>db.query("select submit_qualified_enquiry($1,'sell','Test Owner','owner@example.invalid',$2,'Valuation requested',null,null,repeat('a',64),$3) result",[id,phone,JSON.stringify({purpose:'valuation',marketing:false,contactMethod:'phone'})]);
+ await db.exec(`select set_config('request.jwt.claims','{"role":"service_role"}',false)`);
+ try {
+   await expect(submit('77601936')).rejects.toThrow('Invalid lead');
+   expect((await submit('+35677601936')).rows).toEqual([{result:'received'}]);
+   await submit('+35677601936');
+   expect((await db.query('select count(*)::int n from owner_submissions where enquiry_id=$1',[id])).rows).toEqual([{n:1}]);
+   expect((await db.query("select lead_details->>'purpose' purpose,marketing_consent,preferred_contact from enquiries where id=$1",[id])).rows).toEqual([{purpose:'valuation',marketing_consent:false,preferred_contact:'phone'}]);
+   expect((await db.query('select status from notification_outbox where enquiry_id=$1',[id])).rows).toEqual([{status:'pending'}]);
+ } finally {await db.exec(`select set_config('request.jwt.claims','{}',false)`);}
 });

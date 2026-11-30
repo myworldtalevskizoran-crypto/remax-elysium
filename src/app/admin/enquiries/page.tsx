@@ -15,7 +15,7 @@ async function retry(form:FormData) {
 export default async function Enquiries() {
   const {db} = await requireAdmin();
   const {data,error} = await db.from('enquiries')
-    .select('id,type,full_name,email,phone,message,created_at,properties(reference),notification_outbox(status,next_attempt_at)')
+    .select('id,type,lead_details,preferred_contact,marketing_consent,full_name,email,phone,message,created_at,properties(reference),notification_outbox(status,next_attempt_at)')
     .eq('source','website-contact').order('created_at',{ascending:false}).limit(50);
   const ready = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD && process.env.SMTP_FROM && process.env.SUPABASE_SECRET_KEY);
   return <section className="container content-narrow"><Link className="text-link" href="/admin">Administration</Link>
@@ -27,9 +27,10 @@ export default async function Enquiries() {
       const entry = [item.notification_outbox].flat()[0];
       const property = [item.properties].flat()[0];
       return <article key={item.id} className="admin-list-row"><h2>{item.full_name}</h2>
-        <p>{item.type} · {new Date(item.created_at).toLocaleDateString('en-MT')}{property && ' · '+property.reference}</p>
+        <p>{item.lead_details?.purpose??item.type} · {new Date(item.created_at).toLocaleDateString('en-MT')}{property && ' · '+property.reference}</p>
         <p><a href={'mailto:'+item.email}>{item.email}</a> {item.phone}</p><p>{item.message}</p>
-        <p>Office email: {entry?.status || 'No notification record'}</p>
+        <dl>{Object.entries(item.lead_details??{}).filter(([key,value])=>!['purpose','marketing'].includes(key)&&typeof value==='string'&&value).map(([key,value])=><div key={key}><dt>{({contactMethod:'Contact preference',moving:'Moving date',type:'Property type',location:'Locations',bedrooms:'Bedrooms',budget:'Budget (€)'} as Record<string,string>)[key]??key}</dt><dd>{String(value)}</dd></div>)}</dl>
+        <p>Marketing consent: {item.marketing_consent?'Yes':'No'}</p><p>Office email: {entry?.status || 'No notification record'}</p>
         {ready && entry && entry.status !== 'sent' && <form action={retry}><input type="hidden" name="id" value={item.id}/>
           <button className="button secondary" disabled={new Date(entry.next_attempt_at)>new Date()}>Retry email delivery</button></form>}
       </article>;

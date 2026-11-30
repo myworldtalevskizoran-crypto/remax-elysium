@@ -12,7 +12,7 @@ export const searchSchema=z.object({
   availableBy:z.iso.date().optional(),reference:z.string().trim().max(80).optional(),
   sort:z.enum(['newest','price-asc','price-desc','featured']).default('newest'),
   view:z.enum(['grid','list']).default('grid'),
-  collection:z.enum(['luxury','investment','commercial']).optional(),
+  collection:z.enum(['luxury','investment','commercial','exclusive','featured']).optional(),
   page:z.preprocess(v=>v===undefined?1:Number(v),z.number().int().min(1).max(10000)),
 }).refine(x=>x.minPrice===undefined||x.maxPrice===undefined||x.minPrice<=x.maxPrice,{message:'Minimum price must not exceed maximum price.',path:['minPrice']})
   .refine(x=>x.minArea===undefined||x.maxArea===undefined||x.minArea<=x.maxArea,{message:'Minimum size must not exceed maximum size.',path:['minArea']});

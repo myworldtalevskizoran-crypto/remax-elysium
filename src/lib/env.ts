@@ -8,8 +8,8 @@ export function publicDatabaseEnv() {
   });
 }
 export function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/,'');
+  return (process.env.NEXT_PUBLIC_SITE_URL || 'https://remax-elysium.com').replace(/\/$/,'');
 }
 export function indexingEnabled() {
-  return process.env.ALLOW_INDEXING==='true' && hasDatabase() && siteUrl().startsWith('https://');
+  return process.env.VERCEL_ENV!=='preview' && process.env.ALLOW_INDEXING==='true' && hasDatabase() && siteUrl().startsWith('https://');
 }

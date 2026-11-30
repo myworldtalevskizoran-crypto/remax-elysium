@@ -5,6 +5,14 @@
 Baseline and recovery branch: `checkpoint/before-homepage-20261130` at `080bfd5`. Preview branch: `preview/mobile-branding`. The property editor now defaults unknown/draft availability to Available in the form. Saving privately does not verify availability. Publishing explicitly confirms it. Titles and unique reference-based slugs are generated when blank. Existing listing data was not backfilled.
 
 
+## Homepage, catalogue and qualified enquiries
+
+Preview baseline e2902c12 (Vercel READY, deployment dpl_BLXZNRCtKXJsBVnmVZHA92jGjUmD). Added a compact sticky header, transparent original logo on light site surfaces, four search modes over the Valletta hero, reference search, map search using public coordinates only, eight configurable property shelves, real commercial filters and editor fields, guest favourites/recent history, customer auth entry, a careers enquiry and five source-linked guides. Website settings now include editable company identity. Qualified leads require an international telephone number and store the enquiry purpose, budget, preferences and consent. Owner enquiries also create owner submission records. SMTP remains optional.
+
+Commercial catalogue and qualified intake migrations applied to existing Supabase. Read-only counts after migration: four imports, four public available listings, seventeen commercial types. No real listing or customer record was edited for testing. TypeScript and Next production build passed. Lint returned zero errors and three original-photo warnings. All 29 tests passed, including the isolated publication lifecycle, anonymous RLS and CRM valuation capture without SMTP. Local Chromium at 320 and 390 px measured the search button bottom at 469 px, transparent image background and no horizontal overflow.
+
+Pending acceptance includes authenticated end-to-end Preview publication with isolated data, customer account/favourites sync, metrics and dashboards, full content CMS, remaining guides, calculators and performance measurements. Stable preview: https://remax-elysium-git-preview-mobi-0adca8-myworldtalevskizoran-3135.vercel.app . Production and Preview currently share their database.
+
 ## Publication workflow correction
 
 The original checkbox sent a draft status and no availability confirmation to `save_catalog_property`. The hosted database reproduced the rejection ("Confirm availability"). The public catalogue correctly required published and available records. The manual editor and importer review now share explicit save, publish and unpublish actions. Publishing confirms availability and converts a draft to available in the same database transaction. Saving an edit preserves public visibility and the previous verification date unless availability changes. Deletion requires the exact reference, checks for concurrent edits and active imports, and retains CRM enquiries and private original storage objects.

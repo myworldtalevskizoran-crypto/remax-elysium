@@ -27,6 +27,11 @@ export default async function Settings({searchParams}: {searchParams:Promise<{st
     {params.status === 'invalid' && <p role="alert">Use different international numbers, a valid email, a street address and a Google Maps link.</p>}
     {params.status === 'error' && <p role="alert">The contact details could not be saved.</p>}
     <form action={save} className="admin-editor">
+      <label>Company name<input name="name" defaultValue={office.name} required/></label>
+      <label>Slogan<input name="slogan" defaultValue={office.slogan} required/></label>
+      <label>Website domain<input name="domain" defaultValue={office.domain} required/></label>
+      <label>Office locality<input name="officeLocality" defaultValue={office.officeLocality} required/></label>
+      <label>Country<input name="country" defaultValue={office.country} required/></label>
       <label>Mobile phone<input name="phone" type="tel" defaultValue={office.phone} required/></label>
       <label>WhatsApp number<input name="whatsapp" type="tel" defaultValue={office.whatsapp} required/></label>
       <label>Office email and enquiry recipient<input name="email" type="email" defaultValue={office.email} required/></label>

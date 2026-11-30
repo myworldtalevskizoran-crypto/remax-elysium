@@ -21,6 +21,12 @@ export function PropertyFields({p,locations,types,agents,features,locked=false}:
  <label>Assigned Elysium agent<select name="assigned_agent_id" defaultValue={val('assigned_agent_id')}><option value="">Office administrator</option>{agents.map(a=><option key={a.id} value={a.id}>{a.full_name}</option>)}</select></label></div>
  <fieldset><legend>Searchable amenities</legend><div className="editor-checks">{features.map(f=><label key={f.id}><input type="checkbox" name="features" value={f.id} defaultChecked={Array.isArray(p.feature_ids)&&p.feature_ids.includes(f.id)}/>{f.name}</label>)}</div></fieldset>
  <label>Additional source amenities (one per line)<textarea name="source_features" defaultValue={Array.isArray(p.source_features)?p.source_features.join('\n'):''}/></label>
+ <label>Condition<select name="condition" defaultValue={val('condition')}><option value="">Unknown</option>{['shell','unconverted','partly-finished','finished','luxury','brand-new','renovated'].map(x=><option key={x}>{x}</option>)}</select></label>
+ <details><summary>Commercial property details</summary><div className="form-grid">
+ <label>Documented permit classification<input name="permit_class" maxLength={80} defaultValue={val('permit_class')}/></label>
+ <label>Floor level<input name="floor_level" maxLength={50} defaultValue={val('floor_level')}/></label>
+ {Object.entries({street_frontage:'Street frontage (m)',key_money:'Premium / key money (€)',annual_rent:'Annual rent (€)'}).map(([key,label])=><label key={key}>{label}<input name={key} type="number" min="0" step=".01" defaultValue={val(key)}/></label>)}</div></details>
+ <div className="editor-checks">{Object.entries({exclusive:'Exclusive',sole_agency:'Sole agency',investment:'Investment opportunity'}).map(([key,label])=><label key={key}><input type="checkbox" name={key} defaultChecked={p[key]===true}/>{label}</label>)}</div>
  <label><input type="checkbox" name="featured" defaultChecked={p.featured===true}/> Feature this property</label>
 
  </>;
