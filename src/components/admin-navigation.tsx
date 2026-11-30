@@ -7,7 +7,7 @@ export function AdminNavigation({children}:{children:React.ReactNode}) {
   const path=usePathname();
   const [open,setOpen]=useState(false);
   if(path==='/admin/login')return children;
-  const links=[['/admin','Dashboard'],['/admin/properties','Property management'],['/admin/enquiries','Contact enquiries'],['/admin/homepage','Homepage management'],['/admin/settings','Website settings'],['/admin/password','Change password']];
+  const links=[['/admin','Dashboard'],['/admin/properties','Property management'],['/admin/enquiries','Contact enquiries'],['/admin/analytics','Analytics'],['/admin/homepage','Homepage management'],['/admin/settings','Website settings'],['/admin/password','Change password']];
   return <div className="admin-shell"><aside className="admin-nav"><button className="admin-menu-toggle" type="button" aria-expanded={open} aria-controls="admin-menu" onClick={()=>setOpen(!open)}>Administration menu <span aria-hidden="true">{open?'−':'+'}</span></button>
     <nav id="admin-menu" data-open={open} aria-label="Administration">
     {links.map(([url,label])=><Link onClick={()=>setOpen(false)} key={url} aria-current={path===url?'page':undefined} href={url}>{label}</Link>)}

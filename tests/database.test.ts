@@ -250,3 +250,14 @@ it('records a qualified valuation and owner submission once without email transp
    expect((await db.query('select status from notification_outbox where enquiry_id=$1',[id])).rows).toEqual([{status:'pending'}]);
  } finally {await db.exec(`select set_config('request.jwt.claims','{}',false)`);}
 });
+
+it('ranks genuine public views and recent actual reductions without counting repeated visitors',async()=>{
+ const visitor='a'.repeat(64);
+ const hit=()=>db.query('select record_listing_event($1,$2,$3) accepted',[available,'view',visitor]);
+ expect((await hit()).rows).toEqual([{accepted:true}]);expect((await hit()).rows).toEqual([{accepted:false}]);
+ await asRole('anon',null,async()=>{await expect(hit()).rejects.toThrow();expect((await db.query('select * from popular_references(30,12)')).rows.length).toBe(1);});
+ await db.query('update properties set price=price-1 where id=$1',[available]);
+ expect((await db.query('select * from reduced_references(30,12) where reference=(select reference from properties where id=$1)',[available])).rows.length).toBe(1);
+ await db.query('update properties set price=price+1 where id=$1',[available]);
+ expect((await db.query('select * from reduced_references(30,12) where reference=(select reference from properties where id=$1)',[available])).rows.length).toBe(0);
+});

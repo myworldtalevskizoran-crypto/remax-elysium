@@ -29,5 +29,6 @@ export const getHomepage=cache(async()=>{
   if(!hasDatabase())return defaultHomepage;
   const {data}=await publicDatabase().from('website_settings').select('value').eq('key','homepage').maybeSingle();
   const parsed=homepageSchema.safeParse(data?.value);
-  return parsed.success?parsed.data:defaultHomepage;
+  if(!parsed.success)return defaultHomepage;
+  return {...parsed.data,sections:[...parsed.data.sections,...defaultHomepage.sections.filter(s=>!parsed.data.sections.some(saved=>saved.key===s.key))]};
 });

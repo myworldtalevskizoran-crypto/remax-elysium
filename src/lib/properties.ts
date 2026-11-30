@@ -18,6 +18,13 @@ export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, r
   try {
     const db=publicDatabase();
     let query=db.from('property_search').select('*',{count:'exact'}).eq('published',true).eq('status','available');
+    if(filters.collection==='popular'||filters.collection==='reduced'){
+      const ranking=await db.rpc(filters.collection==='popular'?'popular_references':'reduced_references',{days:30,items:100});
+      if(ranking.error)throw ranking.error;
+      const ordered=(ranking.data as {reference:string}[]).map(row=>row.reference);
+      references=references.length?ordered.filter(ref=>references.includes(ref)):ordered;
+      if(!references.length)return {state:'ready',properties:[],count:0};
+    }
     if(references.length)query=query.in('reference',references);
     if(filters.collection==='exclusive'||filters.collection==='featured')query=query.eq(filters.collection,true);
     if(filters.transaction)query=query.eq('transaction',filters.transaction);
@@ -39,12 +46,13 @@ export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, r
     if(filters.collection==='luxury')query=query.contains('feature_slugs',['luxury-finish']);
     if(filters.sort==='featured')query=query.order('featured',{ascending:false});
     if(filters.sort==='price-asc'||filters.sort==='price-desc')query=query.order('price',{ascending:filters.sort==='price-asc'});
-    query=query.order('created_at',{ascending:false}).order('id').range((filters.page-1)*PAGE_SIZE,(filters.page-1)*PAGE_SIZE+(references.length||limit)-1);
+    query=query.order('created_at',{ascending:false}).order('id').range(references.length?0:(filters.page-1)*PAGE_SIZE,references.length?references.length-1:((filters.page-1)*PAGE_SIZE+limit-1));
     const {data,error,count}=await query;
     if(error)throw error;
     const rows=data as Property[];
     if(references.length)rows.sort((a,b)=>references.indexOf(a.reference)-references.indexOf(b.reference));
-    const selected=rows.slice(0,limit);
+    const offset=references.length?(filters.page-1)*PAGE_SIZE:0;
+    const selected=rows.slice(offset,offset+limit);
     const paths=selected.flatMap(row=>row.main_photo_path?[row.main_photo_path]:[]);
     const signed=paths.length?await db.storage.from('property-photos').createSignedUrls(paths,3600):null;
     const urls=new Map(signed?.data?.map(item=>[item.path,item.signedUrl]));

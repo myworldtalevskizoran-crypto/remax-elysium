@@ -1,5 +1,9 @@
 # Project status — 30 November 2026
 
+## Public navigation, editorial shelves and real analytics
+
+Importer release 70dcaecc21a2d4568dfeea6224601ce2c276c275 is READY at https://remax-elysium-4rw01qr9i-myworldtalevskizoran-3135.vercel.app . Public customer registration, hearts and favourites have been removed. Admin authentication is independent. Repetitive location/intent boxes are replaced with editorial photography. Ten configurable property shelves include actual view counts and observed price reductions. A reduction appears only after an actual database price change; no historical prices were invented. Empty shelves stay hidden. Analytics exclude recognised bots/staff, GPC/DNT requests and repeated same-day events. Telephone and WhatsApp are counted separately. The price_history migration was applied; no existing property prices were modified. Thirty tests pass, including reduction eligibility, unique view counts, anonymous restrictions and the publication and CRM suites. TypeScript, lint (zero errors) and the Next.js build passed. Pending: full sourced content, editorial CMS, detailed location guides and browser verification of this release.
+
 ## Faster single-property import and progressive review
 
 Verified starting commit 70dc5b15743f6cc2ce2c0bd4099d008d5d247ace, Vercel READY at https://remax-elysium-e0s4f6f3k-myworldtalevskizoran-3135.vercel.app. The branch alias continues to follow preview/mobile-branding.
