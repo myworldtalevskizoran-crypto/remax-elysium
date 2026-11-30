@@ -6,12 +6,25 @@ import {z} from 'zod';
 import {createHash,randomUUID} from 'node:crypto';
 import {inspectImage} from '../../../supabase/functions/property-import-worker/source';
 import {parseEditor} from '@/lib/importer/editor';
+import {slugify} from '@/lib/taxonomy';
 import {publicationError} from '@/lib/importer/publication';
 export async function saveProperty(form:FormData){
  const {db}=await requireAdmin();
  const id=z.uuid().nullable().parse(form.get('id')||null);
  const ref=z.string().regex(/^\d{6,12}-\d{1,8}$/).nullable().parse(form.get('import_ref')||null);
  const back=ref?'/admin/importer/review/'+ref:'/admin/properties/'+(id??'new');
+ if(!String(form.get('title')??'').trim()){
+   const [type,place]=await Promise.all([
+     db.from('property_types').select('name').eq('id',form.get('property_type_id')).maybeSingle(),
+     db.from('locations').select('name').eq('id',form.get('location_id')).maybeSingle(),
+   ]);
+   if(type.data&&place.data)form.set('title',type.data.name+' in '+place.data.name);
+ }
+ if(!String(form.get('slug')??'').trim()){
+   const title=slugify(String(form.get('title')??'')).slice(0,100).replace(/-$/,'')||'property';
+   const refText=String(form.get('reference')??'').trim();
+   form.set('slug',title+'-'+(slugify(refText).slice(0,48).replace(/-$/,'')||'listing')+'-'+createHash('sha256').update(refText).digest('hex').slice(0,10));
+ }
  const result=parseEditor(form);
  if(!result.ok)redirect(back+'?error=validation&field='+encodeURIComponent(result.field));
  const intent=z.enum(['save','draft','publish','unpublish']).safeParse(form.get('intent'));

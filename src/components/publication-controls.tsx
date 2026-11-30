@@ -19,7 +19,7 @@ const messages:Record<string,string>={draft:'Draft saved. This property is priva
 
 export function PublicationNotice({error,saved,field,path}:{error?:string;saved?:string;field?:string;path?:string}){
   if(error)return <p role="alert" className="validation-error">{error==='validation'&&field?'Check the value for '+field.replaceAll('_',' ')+'.':errors[error]??errors.save}</p>;
-  if(saved)return <p role="status" className="setup-notice">{messages[saved]??'Property saved.'} {path&&<Link className="text-link" href={path}>View public property</Link>}</p>;
+  if(saved)return <p role="status" className="setup-notice">{messages[saved]??'Property saved.'} {path&&<Link className="text-link" href={path}>View Published Property</Link>}</p>;
   return null;
 }
 export function PublicationControls({published}:{published:boolean}){

@@ -1,4 +1,9 @@
-# Project status — 29 November 2026
+# Project status — 30 November 2026
+
+## Optimisation release
+
+Baseline and recovery branch: `checkpoint/before-homepage-20261130` at `080bfd5`. Preview branch: `preview/mobile-branding`. The property editor now defaults unknown/draft availability to Available in the form. Saving privately does not verify availability. Publishing explicitly confirms it. Titles and unique reference-based slugs are generated when blank. Existing listing data was not backfilled.
+
 
 ## Publication workflow correction
 
