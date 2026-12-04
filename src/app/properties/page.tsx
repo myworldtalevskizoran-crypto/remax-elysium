@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import type {Metadata} from 'next';
+import {indexingEnabled} from '@/lib/env';
 import {redirect} from 'next/navigation';
 import {LayoutGrid,List,X} from 'lucide-react';
 import {SearchForm} from '@/components/search-form';
@@ -9,7 +11,18 @@ import {searchProperties,PAGE_SIZE} from '@/lib/properties';
 import {getCompany} from '@/lib/settings';
 import {features,locations,propertyTypes} from '@/lib/taxonomy';
 export const dynamic='force-dynamic';
-export const metadata={title:'Properties in Malta',description:'Explore property sales and lettings with RE/MAX Elysium in Gżira, Malta.',alternates:{canonical:'/properties'},robots:{index:false,follow:true}};
+export async function generateMetadata({searchParams}:{searchParams:Promise<SearchParams>}):Promise<Metadata>{
+  const params=await searchParams;
+  const parsed=parseSearch(params);
+  const transaction=params.transaction;
+  const location=typeof params.location==='string'?locations.find(x=>x.slug===params.location):undefined;
+  const validTransaction=transaction===undefined||transaction==='for-sale'||transaction==='to-rent';
+  const clean=parsed.success&&validTransaction&&(!params.location||Boolean(location))&&Object.keys(params).every(k=>['transaction','location','page'].includes(k))&&(params.page===undefined||typeof params.page==='string');
+  const canonical=searchUrl({transaction:validTransaction?transaction:undefined,location:location?.slug,page:clean&&params.page!=='1'?params.page:undefined});
+  const title=(transaction==='to-rent'?'Properties for Rent':transaction==='for-sale'?'Properties for Sale':'Properties')+' in '+(location?location.name+', Malta':'Malta');
+  const collection=clean&&parsed.success?await searchProperties(parsed.data):null;
+  return {title,description:'Browse available '+title.toLowerCase()+' with RE/MAX Elysium. View prices, photographs, property details and arrange a viewing.',alternates:{canonical},robots:{index:indexingEnabled()&&clean&&collection?.state==='ready'&&collection.properties.length>0,follow:true}};
+}
 export default async function Properties({searchParams}:{searchParams:Promise<SearchParams>}) {
   const params=await searchParams;
   if(Object.values(params).some(v=>v===''))redirect(searchUrl(params));
