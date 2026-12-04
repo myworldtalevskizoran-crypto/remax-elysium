@@ -1,4 +1,14 @@
 'use server';
+import {after} from 'next/server';
+import {notifyIndexNow} from '@/lib/indexnow';
+import {publicDatabase} from '@/lib/supabase/public';
+import {propertyPath} from '@/lib/properties';
+import {indexingEnabled} from '@/lib/env';
+async function indexedPath(id:unknown):Promise<string|null>{
+ if(!indexingEnabled()||typeof id!=='string'||!z.uuid().safeParse(id).success)return null;
+ try{const {data}=await publicDatabase().from('property_search').select('transaction,location_slug,slug').eq('id',id).eq('published',true).eq('status','available').maybeSingle();return data?propertyPath(data):null;}catch{return null;}
+}
+function queueIndexNow(paths:(string|null)[]){const valid=paths.filter((p):p is string=>Boolean(p));if(valid.length)after(async()=>{await notifyIndexNow(valid);});}
 import {requireAdmin} from '@/lib/auth';
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
@@ -29,17 +39,21 @@ export async function saveProperty(form:FormData){
  if(!result.ok)redirect(back+'?error=validation&field='+encodeURIComponent(result.field));
  const intent=z.enum(['save','draft','publish','unpublish']).safeParse(form.get('intent'));
  if(!intent.success)redirect(back+'?error=action');
+ const previous=await indexedPath(id);
  const {data,error}=await db.rpc('edit_property_listing',{pid:id,import_ref:ref,
    expected_revision:ref?Number(form.get('revision')):null,fields:result.fields,paths:form.getAll('photos'),intent:intent.data});
  if(error)redirect(back+'?error='+publicationError(error));
+ queueIndexNow([previous,await indexedPath(data)]);
  revalidatePath('/','layout');
  redirect((ref?back:'/admin/properties/'+data)+'?saved='+intent.data);
 }
 export async function deleteProperty(form:FormData){
  const {db}=await requireAdmin();
  const id=z.uuid().parse(form.get('id'));
+ const previous=await indexedPath(id);
  const {error}=await db.rpc('delete_catalog_property',{pid:id,expected:form.get('editor_version'),confirmation:form.get('confirmation')});
  if(error)redirect('/admin/properties/'+id+'?error='+publicationError(error));
+ queueIndexNow([previous]);
  revalidatePath('/','layout');
  redirect('/admin/properties?deleted=1');
 }
