@@ -1,15 +1,27 @@
 'use client';
 import {enquiryNames} from '@/lib/lead';
-import {useActionState} from 'react';
+import {useActionState,useEffect,useState} from 'react';
 import {submitEnquiry} from '@/app/contact/actions';
 
 export function EnquiryForm({id,intent,property,available,email,defaults={}}:{defaults?:{location?:string;type?:string};id:string;intent:string;property:string;available:boolean;email:string}) {
   const [state,action,pending] = useActionState(submitEnquiry,'');
+  const [source,setSource]=useState('');
+  useEffect(()=>{
+    const classify=(raw:string)=>{
+      const host=raw.toLowerCase().trim().replace(/^www\./,'');
+      const sources:Record<string,string>={'chatgpt.com':'chatgpt','chatgpt':'chatgpt','chat.openai.com':'chatgpt','claude.ai':'claude','claude':'claude','perplexity.ai':'perplexity','perplexity':'perplexity','gemini.google.com':'gemini','gemini':'gemini','copilot.microsoft.com':'copilot','copilot':'copilot','grok.com':'grok','grok':'grok','manus.im':'manus','manus':'manus','kimi.com':'kimi','kimi':'kimi','google.com':'google','google':'google','bing.com':'bing','bing':'bing','facebook.com':'facebook','facebook':'facebook'};
+      return sources[host]??'';
+    };
+    let ref='';
+    try{ref=new URL(document.referrer).hostname;}catch{}
+    const current=classify(new URLSearchParams(window.location.search).get('utm_source')??'')||classify(ref);
+    try{if(current)sessionStorage.setItem('elysium-source',current);setSource(current||sessionStorage.getItem('elysium-source')||'');}catch{setSource(current);}
+  },[]);
   if (state==='received') return <p className="setup-notice" role="status">Your enquiry has been saved. Our Gżira team will be in touch.</p>;
   if (!available) return <p className="setup-notice">To {intent==='viewing'?'request a viewing':'send an enquiry'}, email <a className="text-link" href={'mailto:'+email}>{email}</a>. The online form is currently unavailable.</p>;
   return <form action={action} className="auth-form enquiry-form">
     <h3>{intent==='viewing'?'Request a viewing':'Send an enquiry'}</h3>
-    <input type="hidden" name="id" value={id}/><input type="hidden" name="property" value={property}/>
+    <input type="hidden" name="source" value={source}/><input type="hidden" name="id" value={id}/><input type="hidden" name="property" value={property}/>
     <label>Reason for contacting us<select name="intent" defaultValue={intent}>
       {Object.entries(enquiryNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>
