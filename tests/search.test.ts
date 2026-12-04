@@ -33,3 +33,9 @@ describe('Search and enquiry contracts',()=>{
     expect(()=>whatsappUrl('123','x')).toThrow();
   });
 });
+
+import {telephone} from '@/lib/lead';
+it('requires an international telephone number for website leads',()=>{
+  expect(telephone.parse('+356 7760 1936')).toBe('+35677601936');
+  for(const invalid of ['','77601936','+035677601936','+12','call me'])expect(telephone.safeParse(invalid).success).toBe(false);
+});

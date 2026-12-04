@@ -1,14 +1,20 @@
-import Image from 'next/image';
+'use client';
 import Link from 'next/link';
-import {Menu,Phone} from 'lucide-react';
-import {getCompany} from '@/lib/settings';
-export async function Header() {
-  const company=await getCompany();
-  const links=[['Buy','/properties?transaction=for-sale'],['Rent','/properties?transaction=to-rent'],['Locations','/locations'],['About us','/about']];
-  return <header className="site-header"><div className="container header-inner">
-    <Link href="/" className="brand" aria-label="RE/MAX Elysium home"><Image src="/brand/35850.png" alt="RE/MAX Elysium" width={168} height={77} priority unoptimized/></Link>
-    <nav className="desktop-nav" aria-label="Main navigation">{links.map(([name,url])=><Link href={url} key={name}>{name}</Link>)}</nav>
-    <Link className="header-contact" href="/contact"><span>Let’s find your place</span><Phone size={17} aria-hidden="true"/></Link>
-    <details className="mobile-menu"><summary aria-label="Open navigation"><Menu size={25}/></summary><nav aria-label="Mobile navigation">{[...links,['Contact','/contact']].map(([name,url])=><Link key={name} href={url}>{name}</Link>)}<a href={`tel:${company.phone.replaceAll(' ','')}`}>{company.phone}</a></nav></details>
+import {useRef} from 'react';
+import {Menu,Search} from 'lucide-react';
+import {BrandLogo} from './brand-logo';
+const links=[
+  ['Buy','/properties?transaction=for-sale'],['Sell','/contact?intent=sell'],['Rent','/properties?transaction=to-rent'],['Let your property','/contact?intent=let'],
+  ['Commercial','/properties?collection=commercial'],['Exclusive properties','/properties?collection=exclusive'],['Locations','/locations'],
+  ['Property guides','/guides'],['Investment','/properties?collection=investment'],['About us','/about'],['Careers','/careers'],['Contact','/contact'],
+];
+export function Header(){
+  const menu=useRef<HTMLDetailsElement>(null);
+  const close=()=>{if(menu.current)menu.current.open=false;};
+  return <header className="site-header" onKeyDown={e=>{if(e.key==='Escape'&&menu.current?.open){close();menu.current.querySelector('summary')?.focus();}}}><div className="container header-inner">
+    <Link href="/" className="brand" onClick={close} aria-label="RE/MAX Elysium home"><BrandLogo/></Link>
+    <nav className="desktop-nav" aria-label="Property navigation">{links.filter((_,i)=>[0,1,2,4,6].includes(i)).map(([label,href])=><Link key={label} href={href} onClick={close}>{label}</Link>)}</nav>
+    <div className="header-tools"><Link href="/properties" aria-label="Search properties"><Search/></Link>
+    <details className="site-menu" ref={menu}><summary aria-label="Open main menu"><Menu/></summary><nav aria-label="Main menu">{links.map(([label,href])=><Link key={label} href={href} onClick={close}>{label}</Link>)}</nav></details></div>
   </div></header>;
 }

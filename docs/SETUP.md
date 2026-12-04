@@ -150,3 +150,11 @@ No remote backups, cron retention job or restore drill has been configured in Ph
 - https://vercel.com/docs/domains/add-a-domain
 
 Provider dashboards can change. Follow the current project's displayed settings and records rather than inventing values.
+
+### Office contact and enquiry delivery
+
+Owners and admins can edit the office phone, WhatsApp, email, street address and Google Maps link at `/admin/settings`. New website submissions appear at `/admin/enquiries`. The contact form writes the lead and its email notification in the same database transaction. Duplicate submissions with the same form identifier reuse the existing record.
+
+For delivery through an existing SMTP account, configure server-only `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in the deployment environment. Use an approved sender on that account. Port 465 uses implicit TLS. Other ports require STARTTLS. The office email setting controls the recipient. Pending or failed mail can be retried from the enquiries page once the mail account and server database key are available.
+
+For a preview that only handles public enquiry submissions, a branch-scoped `WEBSITE_ENQUIRY_TOKEN` can submit leads without a service-role key. Store only the SHA-256 digest of this random 32-byte hex token in the private setting `website_enquiry_token.sha256`. Admin login and email dispatch continue to use the server-only `SUPABASE_SECRET_KEY`.

@@ -1,5 +1,7 @@
 import type {Metadata} from 'next';
 import {Header} from '@/components/header';
+import {FloatingContact} from '@/components/floating-contact';
+import {whatsappUrl} from '@/lib/whatsapp';
 import {Footer} from '@/components/footer';
 import {siteUrl,indexingEnabled} from '@/lib/env';
 import {getCompany} from '@/lib/settings';
@@ -12,7 +14,7 @@ export const metadata:Metadata={
 };
 export default async function RootLayout({children}:{children:React.ReactNode}) {
   const c=await getCompany();
-  const structured={'@context':'https://schema.org','@type':'RealEstateAgent','@id':siteUrl()+'/#agency',name:c.name,url:siteUrl(),telephone:c.phone,slogan:c.slogan,
+  const structured={'@context':'https://schema.org','@type':'RealEstateAgent','@id':siteUrl()+'/#agency',name:c.name,url:`https://${c.domain}`,email:c.email,hasMap:c.mapsUrl,contactPoint:[{'@type':'ContactPoint',contactType:'WhatsApp',url:whatsappUrl(c.whatsapp)}],telephone:c.phone,slogan:c.slogan,
     address:{'@type':'PostalAddress',addressLocality:c.officeLocality,addressCountry:'MT',...(c.address?{streetAddress:c.address}:{})},areaServed:{'@type':'Country',name:'Malta'},logo:siteUrl()+'/brand/35850.png'};
-  return <html lang="en"><body><a className="skip-link" href="#main">Skip to content</a><Header/><main id="main">{children}</main><Footer/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,'\\u003c')}}/></body></html>;
+  return <html lang="en"><body><a className="skip-link" href="#main">Skip to content</a><Header/><main id="main">{children}</main><Footer/><FloatingContact href={whatsappUrl(c.whatsapp)}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structured).replace(/</g,'\\u003c')}}/></body></html>;
 }

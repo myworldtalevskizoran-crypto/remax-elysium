@@ -1,3 +1,4 @@
+import {guides} from '@/lib/guides';
 import type {MetadataRoute} from 'next';
 import {indexingEnabled,siteUrl} from '@/lib/env';
 import {publicDatabase} from '@/lib/supabase/public';
@@ -6,12 +7,12 @@ export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   if(!indexingEnabled())return [];
   const base=siteUrl();
-  const pages=['','/properties','/locations','/about','/contact'].map(path=>({url:base+path}));
+  const pages=['','/properties','/locations','/about','/contact','/careers','/guides',...guides.map(g=>'/guides/'+g.slug)].map(path=>({url:base+path}));
   // Paginate: Supabase's default 1,000-row cap must not silently omit listings.
   const properties:MetadataRoute.Sitemap=[];
   const db=publicDatabase();
   for(let offset=0;offset<49000;offset+=500){
-    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at').range(offset,offset+499).order('id');
+    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at').eq('published',true).eq('status','available').range(offset,offset+499).order('id');
     if(error)throw new Error('Sitemap database query failed.');
     properties.push(...data.map(p=>({url:base+propertyPath(p),lastModified:p.updated_at})));
     if(data.length<500)break;

@@ -1,0 +1,4 @@
+import {requireAdmin} from '@/lib/auth';
+export default async function Analytics(){const {db}=await requireAdmin();const {data,error}=await db.rpc('listing_analytics');
+return <section className="container import-page"><h1>Property analytics</h1><p>Views and contact clicks count once per property, visitor and day.</p>
+{error?<p role="alert">Analytics could not be loaded.</p>:<div className="table-scroll"><table><thead><tr>{['Reference','Total views','7 days','30 days','WhatsApp','Calls','Enquiries'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{(data??[]).map((row:Record<string,string|number>)=><tr key={row.reference}>{['reference','total_views','week_views','month_views','whatsapp_clicks','phone_clicks','enquiries'].map(k=><td key={k}>{row[k]}</td>)}</tr>)}</tbody></table></div>}</section>;}

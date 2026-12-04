@@ -3,18 +3,63 @@ import {requireAdmin} from '@/lib/auth';
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {z} from 'zod';
-const schema=z.object({reference:z.string().trim().min(1).max(80),slug:z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),title:z.string().trim().min(5).max(200),description:z.string().max(30000),transaction:z.enum(['for-sale','to-rent']),location_id:z.string().uuid(),property_type_id:z.string().uuid(),price:z.coerce.number().finite().positive().max(999999999999),status:z.enum(['draft','available','reserved','under-offer','sold','rented','temporarily-unavailable','archived'])});
+import {createHash,randomUUID} from 'node:crypto';
+import {inspectImage} from '../../../supabase/functions/property-import-worker/source';
+import {parseEditor} from '@/lib/importer/editor';
+import {slugify} from '@/lib/taxonomy';
+import {publicationError} from '@/lib/importer/publication';
 export async function saveProperty(form:FormData){
- const {db,user}=await requireAdmin();
- const id=z.string().uuid().safeParse(form.get('id'));
- const parsed=schema.safeParse(Object.fromEntries(form));
- const back=id.success?`/admin/properties/${id.data}`:'/admin/properties/new';
- if(!parsed.success)redirect(back+'?error=validation');
- const published=form.get('published')==='on';
- if(published&&(['draft','archived'].includes(parsed.data.status)||form.get('verified')!=='on'))redirect(back+'?error=verification');
- const row={...parsed.data,published,availability_verified_at:form.get('verified')==='on'?new Date().toISOString():null};
- const result=id.success?await db.from('properties').update(row).eq('id',id.data).select('id').single():await db.from('properties').insert({...row,created_by:user.id}).select('id').single();
- if(result.error||!result.data)redirect(back+'?error=save');
- revalidatePath('/');revalidatePath('/properties');revalidatePath('/admin');
- redirect('/admin/properties/'+result.data.id+'?saved=1');
+ const {db}=await requireAdmin();
+ const id=z.uuid().nullable().parse(form.get('id')||null);
+ const ref=z.string().regex(/^\d{6,12}-\d{1,8}$/).nullable().parse(form.get('import_ref')||null);
+ const back=ref?'/admin/importer/review/'+ref:'/admin/properties/'+(id??'new');
+ if(!String(form.get('title')??'').trim()){
+   const [type,place]=await Promise.all([
+     db.from('property_types').select('name').eq('id',form.get('property_type_id')).maybeSingle(),
+     db.from('locations').select('name').eq('id',form.get('location_id')).maybeSingle(),
+   ]);
+   if(type.data&&place.data)form.set('title',type.data.name+' in '+place.data.name);
+ }
+ if(!String(form.get('slug')??'').trim()){
+   const title=slugify(String(form.get('title')??'')).slice(0,100).replace(/-$/,'')||'property';
+   const refText=String(form.get('reference')??'').trim();
+   form.set('slug',title+'-'+(slugify(refText).slice(0,48).replace(/-$/,'')||'listing')+'-'+createHash('sha256').update(refText).digest('hex').slice(0,10));
+ }
+ const result=parseEditor(form);
+ if(!result.ok)redirect(back+'?error=validation&field='+encodeURIComponent(result.field));
+ const intent=z.enum(['save','draft','publish','unpublish']).safeParse(form.get('intent'));
+ if(!intent.success)redirect(back+'?error=action');
+ const {data,error}=await db.rpc('edit_property_listing',{pid:id,import_ref:ref,
+   expected_revision:ref?Number(form.get('revision')):null,fields:result.fields,paths:form.getAll('photos'),intent:intent.data});
+ if(error)redirect(back+'?error='+publicationError(error));
+ revalidatePath('/','layout');
+ redirect((ref?back:'/admin/properties/'+data)+'?saved='+intent.data);
+}
+export async function deleteProperty(form:FormData){
+ const {db}=await requireAdmin();
+ const id=z.uuid().parse(form.get('id'));
+ const {error}=await db.rpc('delete_catalog_property',{pid:id,expected:form.get('editor_version'),confirmation:form.get('confirmation')});
+ if(error)redirect('/admin/properties/'+id+'?error='+publicationError(error));
+ revalidatePath('/','layout');
+ redirect('/admin/properties?deleted=1');
+}
+export async function signPhotoUpload(id:string){
+ const {db}=await requireAdmin();const pid=z.uuid().parse(id);
+ const {data}=await db.from('properties').select('id').eq('id',pid).single();if(!data)throw Error('Save the property first.');
+ const path='incoming/'+pid+'/'+randomUUID();const signed=await db.storage.from('property-photos').createSignedUploadUrl(path);
+ if(signed.error)throw Error('Upload unavailable.');return {path,url:signed.data.signedUrl};
+}
+export async function attachPhoto(id:string,path:string){
+ const {db}=await requireAdmin();const pid=z.uuid().parse(id);
+ if(!path.startsWith('incoming/'+pid+'/')||!z.uuid().safeParse(path.split('/')[2]).success||path.split('/').length!==3)throw Error('Invalid upload.');
+ const bucket=db.storage.from('property-photos');
+ try{
+ const {data,error}=await bucket.download(path);if(error||!data||data.size>15728640)throw Error('Invalid upload size.');
+ const bytes=new Uint8Array(await data.arrayBuffer());const image=inspectImage(bytes);
+ const output='manual/'+pid+'/'+createHash('sha256').update(bytes).digest('hex')+'.'+image.type;
+ const stored=await bucket.upload(output,bytes,{contentType:image.mime,upsert:false});
+ if(stored.error&&!/duplicate|already exists/i.test(stored.error.message))throw Error('Unable to store photo.');
+ const row=await db.rpc('attach_catalog_photo',{pid,object_path:output,w:image.width,h:image.height});
+ if(row.error)throw Error('Unable to attach photo.');revalidatePath('/admin/properties/'+pid);
+ }finally{await bucket.remove([path]);}
 }

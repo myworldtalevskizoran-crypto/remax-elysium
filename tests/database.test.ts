@@ -45,10 +45,10 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{await db?.close();});
 describe('PostgreSQL schema and access control',()=>{
-  it('loads 85 official localities, all 68 councils, 22 types and 25 features',async()=>{
+  it('loads 85 official localities, all 68 councils, 31 types and 25 features',async()=>{
     const r=await db.query<{total:number;councils:number}>('select count(*)::int total,count(distinct council_name)::int councils from locations');
     expect(r.rows[0]).toEqual({total:85,councils:68});
-    expect((await db.query<{n:number}>('select count(*)::int n from property_types')).rows[0].n).toBe(22);
+    expect((await db.query<{n:number}>('select count(*)::int n from property_types')).rows[0].n).toBe(31);
     expect((await db.query<{n:number}>('select count(*)::int n from features')).rows[0].n).toBe(25);
   });
   it('enables RLS on every public table',async()=>{
@@ -125,4 +125,139 @@ describe('PostgreSQL schema and access control',()=>{
   it('blocks publication of unreviewed factual/legal content',async()=>{
     await expect(db.query("insert into content_pages(slug,title,published) values('legal-test','Test',true)")).rejects.toThrow(/check constraint/);
   });
+});
+
+it('stores a website lead and one queued email across retries with a scoped server token',async()=>{
+  const token='a'.repeat(64), bucket='b'.repeat(64), id='ac145ab1-2010-43b1-90c4-54ccdc20ad4e';
+  await db.query("insert into private_settings(key,value) values('website_enquiry_token',jsonb_build_object('sha256',encode(sha256(convert_to($1,'UTF8')),'hex')))",[token]);
+  const submit=(key:string)=>db.query("select submit_website_enquiry($1,'viewing','Test Visitor','visitor@example.test','','Fixture',$2,$3,$4)",[id,available,key,bucket]);
+  await asRole('anon',null,async()=>{
+    await expect(submit('invalid')).rejects.toThrow('Not authorised');
+    await expect(db.query("select submit_website_enquiry($1,'property','Test Visitor','visitor@example.test','','Fixture',$2,$3,$4)",[id,draft,token,bucket])).rejects.toThrow('Listing unavailable');
+    await submit(token);
+    await submit(token);
+  });
+  expect((await db.query('select * from notification_outbox where enquiry_id=$1',[id])).rows).toHaveLength(1);
+  expect((await db.query('select property_id from enquiries where id=$1',[id])).rows).toEqual([{property_id:available}]);
+});
+
+it('processes, approves, deduplicates and synchronises a private import without email',async()=>{
+ const ref='999999999-901';
+ const {rows:[location]}=await db.query<{id:string}>('select id from locations limit 1');
+ const {rows:[type]}=await db.query<{id:string}>('select id from property_types limit 1');
+ const fields={slug:'test-isolated-import',title:'Isolated import',description:'Synthetic test listing',transaction:'to-rent',
+   location_id:location.id,property_type_id:type.id,price:1500,status:'draft',source_features:[],feature_ids:[]};
+ const enqueue=async(kind:string)=>asRole('authenticated',owner,()=>db.query('select queue_imports($1,$2)',[[ref],kind]));
+ await asRole('anon',null,async()=>{await expect(db.query("select queue_imports(array['999999999-901'],'import')")).rejects.toThrow();});
+ await enqueue('import'); await enqueue('import');
+ const claim=async()=> (await db.query<{id:string,token:string}>('select * from claim_import()')).rows[0];
+ const finish=async(price:number)=>{
+   const j=await claim();expect(j).toBeDefined();
+   await db.query("update import_jobs set payload=$2 where id=$1",[j.id,JSON.stringify({reference:ref,price})]);
+   await db.query('select finish_import($1,$2,$3)',[j.id,j.token,JSON.stringify({...fields,price})]);
+ };
+ await finish(1500);
+ const imported=(await db.query<{property_id:string,revision:number}>('select * from property_imports where reference=$1',[ref])).rows[0];
+ expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(0);
+ const {rows:[version]}=await db.query<{v:string}>('select updated_at::text v from properties where id=$1',[imported.property_id]);
+ await asRole('authenticated',owner,()=>db.query("select review_import($1,$2,$3,array[]::text[],true,true)",[ref,imported.revision,JSON.stringify({...fields,price:1490,status:'available',editor_version:version.v})]));
+ expect((await asRole('anon',null,()=>db.query('select id from property_search where id=$1',[imported.property_id]))).rows).toHaveLength(1);
+ await enqueue('import');
+ expect((await db.query("select id from import_jobs where reference=$1 and state='duplicate'",[ref])).rows).toHaveLength(1);
+ await db.exec('update import_settings set auto_price=true');
+ await enqueue('sync'); await finish(1600);
+ expect(Number((await db.query<{price:number}>('select price from properties where id=$1',[imported.property_id])).rows[0].price)).toBe(1490);
+ await enqueue('sync');
+ await asRole('authenticated',owner,()=>db.query("select manage_import_job(id,'cancel') from import_jobs where reference=$1 and state='pending'",[ref]));
+ expect((await claim())).toBeUndefined();
+ await asRole('authenticated',owner,()=>db.query("select manage_import_job(id,'retry') from import_jobs where reference=$1 and state='cancelled'",[ref]));
+ expect((await claim())).toBeDefined();
+});
+
+it('saves manual photos and agent assignments and approves a reviewed batch atomically',async()=>{
+ const fields={reference:'MANUAL-EDITOR',slug:'manual-editor',title:'Manual listing test',description:'Fixture',price:900,
+ transaction:'to-rent',location_id:(await db.query<{id:string}>('select id from locations limit 1')).rows[0].id,
+ property_type_id:(await db.query<{id:string}>('select id from property_types limit 1')).rows[0].id,status:'draft',assigned_agent_id:agent,featured:true,marketing_copy:'',feature_ids:[]};
+ await asRole('authenticated',owner,async()=>{
+ const {rows:[{id}]}=await db.query<{id:string}>("select save_catalog_property(null,$1,'{}',false,false) id",[JSON.stringify(fields)]);
+ await db.query("select attach_catalog_photo($1::uuid,'manual/'||($1::uuid)::text||'/photo.jpg',1500,1200)",[id]);
+ const listing=await db.query<{updated_at:string}>('select updated_at::text from properties where id=$1',[id]);
+ await db.query("select save_catalog_property($1,$2,$3,true,true)",[id,JSON.stringify({...fields,status:'available',editor_version:listing.rows[0].updated_at}),['manual/'+id+'/photo.jpg']]);
+ await db.query("insert into enquiries(type,full_name,email,phone,privacy_notice_version,privacy_acknowledged_at,property_id) values('viewing','Test Visitor','test@example.invalid','','test',now(),$1)",[id]);
+ expect((await db.query<{assigned_agent_id:string}>('select assigned_agent_id from enquiries where property_id=$1',[id])).rows[0].assigned_agent_id).toEqual(agent);
+ const ref='999999999-901';
+ const selected=await db.query<{item:string}>("select s.reference||'|'||s.revision::text||'|'||p.updated_at::text item from property_imports s join properties p on p.id=s.property_id where s.reference=$1",[ref]);
+ await expect(db.query('select approve_import_batch($1)',[[ref+'|1|2000-01-01']])).rejects.toThrow();
+ expect((await db.query<{n:number}>('select approve_import_batch($1) n',[[selected.rows[0].item]])).rows[0].n).toBe(1);
+ });
+});
+
+it('publishes a draft, keeps edits public, unpublishes, republishes and deletes without losing CRM leads',async()=>{
+ const id=draft;
+ const row=async()=>(await db.query<{fields:Record<string,unknown>;version:string;published:boolean;status:string}>(
+   'select to_jsonb(p) fields,updated_at::text version,published,status from properties p where id=$1',[id])).rows[0];
+ const change=async(intent:string,patch:Record<string,unknown>={})=>{
+   const p=await row();
+   return asRole('authenticated',owner,()=>db.query(
+     'select edit_property_listing($1,null,null,$2,array[\'d.jpg\'],$3)',
+     [id,JSON.stringify({...p.fields,editor_version:p.version,feature_ids:[],description:'Reviewed details',...patch}),intent]));
+ };
+ const visible=async()=>(await asRole('anon',null,()=>db.query("select id from property_search where published and status='available' and id=$1",[id]))).rows.length;
+ await change('draft');expect(await visible()).toBe(0);
+ await change('publish');expect(await visible()).toBe(1);
+ const verified=(await row()).fields.availability_verified_at;
+ await change('save',{title:'Amended public listing'});expect(await visible()).toBe(1);
+ expect((await row()).fields.availability_verified_at).toBe(verified);
+ expect((await asRole('anon',null,()=>db.query('select storage_path from property_photos where property_id=$1',[id]))).rows).toEqual([{storage_path:'d.jpg'}]);
+ await change('unpublish');expect(await visible()).toBe(0);
+ await change('publish');expect(await visible()).toBe(1);
+ await db.query("insert into enquiries(type,full_name,email,phone,property_id,privacy_notice_version,privacy_acknowledged_at) values('viewing','Lifecycle test','lifecycle@example.invalid','',$1,'test',now())",[id]);
+ const p=await row();
+ const remove=(confirmation:string)=>db.query('select delete_catalog_property($1,$2,$3)',[id,p.version,confirmation]);
+ await asRole('anon',null,async()=>{await expect(remove('TEST-D')).rejects.toThrow();});
+ await asRole('authenticated',agent,async()=>{await expect(remove('TEST-D')).rejects.toThrow('Administration required');});
+ await asRole('authenticated',owner,async()=>{await expect(remove('incorrect')).rejects.toThrow('confirmation');await remove('TEST-D');});
+ expect(await visible()).toBe(0);
+ expect((await db.query("select property_id from enquiries where email='lifecycle@example.invalid'")).rows).toEqual([{property_id:null}]);
+});
+
+it('schedules only due syncs, keeps queued references unique, and skips deleted sync targets',async()=>{
+ await db.query("update import_settings set auto_sync=false,next_run=now()-interval '1 hour'");
+ expect((await db.query<{n:number}>('select schedule_imports(false) n')).rows[0].n).toBe(0);
+ await db.query("insert into property_imports(reference,snapshot,mapped) values('999999999-491','{}','{}'),('999999999-492','{}','{}')");
+ await db.query("update import_settings set auto_sync=true,interval_hours=24");
+ const scheduled=await db.query<{n:number}>('select schedule_imports(false) n');
+ expect(scheduled.rows[0].n).toBeGreaterThanOrEqual(2);
+ expect((await db.query<{n:number}>('select schedule_imports(false) n')).rows[0].n).toBe(0);
+ await asRole('authenticated',owner,async()=>{
+   const repeated=await db.query<{n:number}>("select queue_imports(array['999999999-491','999999999-492'],'sync') n");
+   expect(repeated.rows[0].n).toBe(0);
+   const absent=await db.query<{n:number}>("select queue_imports(array['999999999-9999'],'sync') n");
+   expect(absent.rows[0].n).toBe(0);
+ });
+});
+
+it('records a qualified valuation and owner submission once without email transport',async()=>{
+ const id='12345678-54aa-4011-a2ba-777999000011';
+ const submit=(phone:string)=>db.query("select submit_qualified_enquiry($1,'sell','Test Owner','owner@example.invalid',$2,'Valuation requested',null,null,repeat('a',64),$3) result",[id,phone,JSON.stringify({purpose:'valuation',marketing:false,contactMethod:'phone'})]);
+ await db.exec(`select set_config('request.jwt.claims','{"role":"service_role"}',false)`);
+ try {
+   await expect(submit('77601936')).rejects.toThrow('Invalid lead');
+   expect((await submit('+35677601936')).rows).toEqual([{result:'received'}]);
+   await submit('+35677601936');
+   expect((await db.query('select count(*)::int n from owner_submissions where enquiry_id=$1',[id])).rows).toEqual([{n:1}]);
+   expect((await db.query("select lead_details->>'purpose' purpose,marketing_consent,preferred_contact from enquiries where id=$1",[id])).rows).toEqual([{purpose:'valuation',marketing_consent:false,preferred_contact:'phone'}]);
+   expect((await db.query('select status from notification_outbox where enquiry_id=$1',[id])).rows).toEqual([{status:'pending'}]);
+ } finally {await db.exec(`select set_config('request.jwt.claims','{}',false)`);}
+});
+
+it('ranks genuine public views and recent actual reductions without counting repeated visitors',async()=>{
+ const visitor='a'.repeat(64);
+ const hit=()=>db.query('select record_listing_event($1,$2,$3) accepted',[available,'view',visitor]);
+ expect((await hit()).rows).toEqual([{accepted:true}]);expect((await hit()).rows).toEqual([{accepted:false}]);
+ await asRole('anon',null,async()=>{await expect(hit()).rejects.toThrow();expect((await db.query('select * from popular_references(30,12)')).rows.length).toBe(1);});
+ await db.query('update properties set price=price-1 where id=$1',[available]);
+ expect((await db.query('select * from reduced_references(30,12) where reference=(select reference from properties where id=$1)',[available])).rows.length).toBe(1);
+ await db.query('update properties set price=price+1 where id=$1',[available]);
+ expect((await db.query('select * from reduced_references(30,12) where reference=(select reference from properties where id=$1)',[available])).rows.length).toBe(0);
 });

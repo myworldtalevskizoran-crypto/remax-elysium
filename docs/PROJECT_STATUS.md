@@ -1,8 +1,76 @@
-# Project status — 29 November 2026
+# Project status — 30 November 2026
+
+## Public navigation, editorial shelves and real analytics
+
+Importer release 70dcaecc21a2d4568dfeea6224601ce2c276c275 is READY at https://remax-elysium-4rw01qr9i-myworldtalevskizoran-3135.vercel.app . Public customer registration, hearts and favourites have been removed. Admin authentication is independent. Repetitive location/intent boxes are replaced with editorial photography. Ten configurable property shelves include actual view counts and observed price reductions. A reduction appears only after an actual database price change; no historical prices were invented. Empty shelves stay hidden. Analytics exclude recognised bots/staff, GPC/DNT requests and repeated same-day events. Telephone and WhatsApp are counted separately. The price_history migration was applied; no existing property prices were modified. Thirty tests pass, including reduction eligibility, unique view counts, anonymous restrictions and the publication and CRM suites. TypeScript, lint (zero errors) and the Next.js build passed. Pending: full sourced content, editorial CMS, detailed location guides and browser verification of this release.
+
+## Faster single-property import and progressive review
+
+Verified starting commit 70dc5b15743f6cc2ce2c0bd4099d008d5d247ace, Vercel READY at https://remax-elysium-e0s4f6f3k-myworldtalevskizoran-3135.vercel.app. The branch alias continues to follow preview/mobile-branding.
+
+Hosted worker version 2 is active with JWT and the existing private worker token. The queue now wakes after commit, falls back to the existing 30-second cron, persists each ordered batch, pipelines two original images, and reuses source-versioned photos on sync. Private progress shows details and signed previews before the publishing editor opens. A deferred database check rejects a published imported gallery with all source photos deselected. Migrations import_progress and audience_metrics applied on the existing project. No live property was created, edited or deleted by the benchmark.
+
+| Live reference | Source photos | Historical queue-to-finish | New details ready | New cold benchmark complete |
+| --- | ---: | ---: | ---: | ---: |
+| 240231027-171 | 14 | 158.6 s | 2.65 s | 9.24 s |
+| 240041071-86 | 1 | 23.9 s | 0.94 s | 1.59 s |
+
+For 14 originals, the current run measured 304 ms reading the HTML, 21 ms parsing including 1 ms of image discovery, 4,679 ms combined image downloads, 5 ms inspection and hashing, 2,747 ms combined uploads and 637 ms of measured job checkpoints. For one original the same counters were 338, 21, 1, 128, 1, 187 and 100 ms. Parallel operation times overlap. An unchanged-gallery sync benchmark read all 14 versioned assets from the stored gallery index; zero photo downloads and uploads, 2.07 s total. Benchmarks used live source and real private Storage, cleaned up their own files and skipped the final catalogue transaction. Historical jobs include the catalogue commit; the old worker did not measure individual stages. Results are individual observations, not guaranteed latency.
+
+29 isolated tests passed, including the property lifecycle, RLS and CRM without SMTP. TypeScript and the production build passed; ESLint returned zero errors. Pending: updated public header/editorial shelves, source-linked knowledge centre with CMS, reduced prices, mobile/desktop acceptance and authenticated Preview-only publication isolation. Production and Preview share a database.
+
+## Optimisation release
+
+Baseline and recovery branch: `checkpoint/before-homepage-20261130` at `080bfd5`. Preview branch: `preview/mobile-branding`. The property editor now defaults unknown/draft availability to Available in the form. Saving privately does not verify availability. Publishing explicitly confirms it. Titles and unique reference-based slugs are generated when blank. Existing listing data was not backfilled.
+
+
+## Homepage, catalogue and qualified enquiries
+
+Preview baseline e2902c12 (Vercel READY, deployment dpl_BLXZNRCtKXJsBVnmVZHA92jGjUmD). Added a compact sticky header, transparent original logo on light site surfaces, four search modes over the Valletta hero, reference search, map search using public coordinates only, eight configurable property shelves, real commercial filters and editor fields, guest favourites/recent history, customer auth entry, a careers enquiry and five source-linked guides. Website settings now include editable company identity. Qualified leads require an international telephone number and store the enquiry purpose, budget, preferences and consent. Owner enquiries also create owner submission records. SMTP remains optional.
+
+Commercial catalogue and qualified intake migrations applied to existing Supabase. Read-only counts after migration: four imports, four public available listings, seventeen commercial types. No real listing or customer record was edited for testing. TypeScript and Next production build passed. Lint returned zero errors and three original-photo warnings. All 29 tests passed, including the isolated publication lifecycle, anonymous RLS and CRM valuation capture without SMTP. Local Chromium at 320 and 390 px measured the search button bottom at 469 px, transparent image background and no horizontal overflow.
+
+Pending acceptance includes authenticated end-to-end Preview publication with isolated data, customer account/favourites sync, metrics and dashboards, full content CMS, remaining guides, calculators and performance measurements. Stable preview: https://remax-elysium-git-preview-mobi-0adca8-myworldtalevskizoran-3135.vercel.app . Production and Preview currently share their database.
+
+## Publication workflow correction
+
+The original checkbox sent a draft status and no availability confirmation to `save_catalog_property`. The hosted database reproduced the rejection ("Confirm availability"). The public catalogue correctly required published and available records. The manual editor and importer review now share explicit save, publish and unpublish actions. Publishing confirms availability and converts a draft to available in the same database transaction. Saving an edit preserves public visibility and the previous verification date unless availability changes. Deletion requires the exact reference, checks for concurrent edits and active imports, and retains CRM enquiries and private original storage objects.
+
+The additive publication migration was applied to the existing Supabase project. In a rollback-only hosted test with reference 240011172-1560, the anonymous role saw one available listing with 30 photos after publication and after a subsequent review edit. No public test record was committed. All 26 automated tests, TypeScript and the Next.js build passed. The isolated lifecycle regression covers publication, editing, removal from public search, republication, deletion confirmation, role restrictions and CRM retention.
+
+Both public and administration routes render the original 1920 × 875 logo with an explicit white backing on the image and its link. The supplied PNG and the tracked asset have identical SHA-256 hashes. Mobile administration now uses a collapsible navigation menu. The official phone, WhatsApp, office email, street address and map are persisted under the existing editable office contact setting. The production version reads a different legacy key.
+
+Chromium checks passed on the home, login and contact pages at 320, 390, 820 and 1440 CSS pixels. There was no document overflow. Header and footer logos loaded on white, phone and WhatsApp links used their respective numbers, and the mobile search form started within 365 CSS pixels of the top. The public and admin branch entry points are the Vercel branch alias root and /admin. Vercel team sign-in may be required before application sign-in.
+
+A Chromium browser submitted 240011172-1602 using Single Property Import. The actual worker fetched the live RE/MAX Malta listing and all 19 originals. The acceptance stack used the built Next.js application, PostgreSQL with project migrations and PostgREST, and disposable local Auth and file-storage adapters. The review showed €1,100/month, 2 bedrooms, 2 bathrooms and the exact source description. Save as Draft, Publish Property from the catalog editor, anonymous filtered search and public property detail all passed. All 19 originals loaded in source order. Editing the published listing kept it public. Unpublish returned HTTP 404, republish restored HTTP 200, and confirmed deletion returned HTTP 404. The mobile admin menu worked and the review page fit at 320, 390, 820 and 1440 pixels.
+
+Import history retains completed jobs after deletion and suppresses stale review links. The source row is locked during sync enqueueing to prevent deleted listings from being recreated by concurrent scheduling. The isolated browser also verified bulk entry with both reference and URL, per-job cancellation and retry. All 27 automated tests, TypeScript validation and the release build passed. Automatic scheduling was tested in isolation and remains off in the shared project. SMTP remains deferred. No real listing was published or deleted during acceptance.
+
+**Owner review:** Open the stable Preview branch at `https://remax-elysium-git-preview-mobi-0adca8-myworldtalevskizoran-3135.vercel.app/admin`. Review drafts under Property Importer → Imported Properties. The Preview uses the existing shared catalog. Publishing a real listing there makes it eligible for the production catalog as well. Source availability estimates still require office confirmation. Production release and custom-domain changes require separate approval.
+
+## Current Preview milestone
+
+The existing project uses GitHub branch `preview/mobile-branding`, Supabase project `dheyhtcacrpusppkqolq` and the existing Vercel Preview environment. Historical phase notes below describe earlier checkpoints.
+
+The protected administration sidebar includes Single Property Import, Bulk Property Import, Imported Properties, Synchronisation, Import History and Import Settings. Input accepts a reference or RE/MAX Malta property URL. The worker fills drafts in the existing catalog. Review information and original images, select the assigned agent, confirm availability and publish from the review screen. Manual and imported listings use the same catalog, CRM and original-media bucket. Unpublished drafts are private. The editor supports featured photo selection, ordering, removal and validated uploads. Publication and edited-field protection are checked by the database.
+
+The live worker completed all three supplied references unattended. Full descriptions and prices matched their source snapshots. The gallery paths, featured image and stored order were verified against private storage.
+
+| Reference | Rent (EUR/month) | Beds / baths | Original photos stored | Source description |
+| --- | ---: | --- | ---: | ---: |
+| 240011172-1560 | 3900 | 3 / 3 | 30 | 432 characters |
+| 240011172-1602 | 1100 | 2 / 2 | 19 | 544 characters |
+| 240291068-3242 | 8500 | 4 / 4 | 23 distinct originals from 25 URLs | 1323 characters |
+
+The first listing supplied 160 m² internal and 20 m² external. The other two supplied no confirmed area. None supplied confirmed availability. All three remain unpublished. The existing conditional scheduler processes queued jobs while the browser is closed. Automatic listing synchronisation is opt-in in Import Settings. SMTP remains postponed. CRM capture and agent assignment do not require email delivery.
+
+Owner sign-in with the Preview credential was tested against Supabase Auth. The signed-in owner read all three drafts, matched their prices and descriptions, requested private previews of every stored photograph, and loaded the agent selector and importer statistics. Single import opens the review screen when the background job completes.
+
+Local verification includes 25 tests, TypeScript and a Next.js build. Publication, permissions, duplicate handling and CRM behaviour were tested against an isolated database. The editor migration was also applied to the existing database. The office owner account was provisioned through Supabase Auth on a trusted Preview build. Its confirmed email, active owner role and mandatory first password change were verified against the existing database. The initial credential is handed over through the branch-specific Vercel environment.
 
 Release: `0.1.0`, Phase 1 foundation. **Not production-ready.** The original master specification remains unchanged. No requirements are dropped by this phase delivery.
 
-## Current milestone
+## Historical Phase 1 baseline
 
 Architecture, design system and foundational implementation are complete locally. Cloud verification of Phase 1 is pending creation of the Supabase project and secure environment configuration. Do not start treating the current admin summary or public catalog as a complete commercial platform.
 
@@ -70,3 +138,15 @@ Then complete the cloud checks for Phase 1 before proceeding to Phase 2. Vercel 
 
 ## Phase 2 incremental update
 Added protected property catalog and basic create/edit/publish form with server-side validation and availability confirmation. Existing Supabase project `dheyhtcacrpusppkqolq` and Vercel project `prj_LFu5RiORQ4B5qxZBCsF62koe9HW6` were discovered in the preceding inspection; no cloud changes made. Phase 2 remains incomplete: media, features, full fields, private notes, preview, duplication, settings and cloud integration testing remain pending. Dependency installation failed (offline npm cache lacks pinned packages); typecheck, tests and build are not verified. Do not deploy as production-ready.
+
+## Contact and branding checkpoint before property importing
+
+GitHub commit 024ff47 contains the verified contact details, original 35850.png, responsive layout, floating WhatsApp, protected office settings and transactional CRM/outbox. Prior verification passed 21 tests and a Vercel Preview build. The preview-only enquiry credential is scoped to preview/mobile-branding. SMTP is postponed; missing delivery configuration must leave CRM records intact. The Preview admin login needs SUPABASE_SECRET_KEY and an active owner/admin profile. No production release has been authorised.
+
+## Importer milestone 1 — source adapter
+
+Tested live listing HTML and the gallery's first original published image for all three supplied references. 240011172-1560: €3,900, 3 bedrooms/3 bathrooms, 180 m² total, 30 gallery URLs. 240011172-1602: €1,100, 2/2, 19 gallery URLs. 240291068-3242: €8,500, 4/4, 25 gallery URLs. First images were 1500 × 1200. The public pages expose a probability of availability, not a confirmed status. No source agent is copied. Finished-floor areas and furnishing are left empty unless explicitly identified. Source access and gallery checks run server-side against fixed origins and their current robots rules.
+
+## Importer milestone 2 — private staging and background processing
+
+The existing Supabase project now hosts a role-restricted importer, persistent jobs with exclusive expiring leases, private original photo storage, field-protected synchronisation, a JWT-protected Edge Function and a conditional pg_cron/pg_net runner. Automatic source synchronisation defaults to off. The queue drains with the browser closed. No new project, paid service or production site deployment was created. All 74 ordered source image URLs passed live binary image validation. Isolated database tests covered visibility before/after approval, duplicate submissions, edit protection, cancellation and retry. Live acceptance jobs remain unpublished.
