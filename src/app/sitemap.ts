@@ -23,5 +23,6 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap> {
     properties.push(...data.map(p=>({url:base+propertyPath(p),lastModified:p.updated_at})));
     if(data.length<500)break;
   }
-  return [...pages,...Array.from(collections,path=>({url:base+path})),...properties].slice(0,50000);
+  // Next.js sitemap serializer emits loc values verbatim; escape XML entities once.
+  return [...pages,...Array.from(collections,path=>({url:base+path})),...properties].slice(0,50000).map(entry=>({...entry,url:entry.url.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}));
 }
