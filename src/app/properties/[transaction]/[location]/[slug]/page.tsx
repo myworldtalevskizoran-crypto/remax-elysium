@@ -15,14 +15,14 @@ type Params={transaction:string;location:string;slug:string};
 const getProperty=cache(async(slug:string)=>{
   if(!hasDatabase())return null;
   const db=publicDatabase();
-  const {data,error}=await db.from('property_search').select('*').eq('slug',slug).single();
+  const {data,error}=await db.from('property_search').select('*').eq('slug',slug).eq('published',true).single();
   if(error)return null;
   return data as Property;
 });
 export async function generateMetadata({params}:{params:Promise<Params>}):Promise<Metadata> {
   const p=await getProperty((await params).slug);
   if(!p)return {title:'Property unavailable',robots:{index:false,follow:true}};
-  return {title:p.seo_title??p.title,description:p.seo_description??`${p.type_name} in ${p.location_name}, Malta. ${formatPrice(p.price,p.transaction)}. Reference ${p.reference}. Contact RE/MAX Elysium to confirm availability.`,alternates:{canonical:propertyPath(p)},openGraph:{title:p.title,description:p.seo_description??p.description.slice(0,180),url:propertyPath(p),type:'website',...(p.main_photo_path?{images:[{url:'/property-image/'+p.id,alt:p.main_photo_alt??p.title}]}:{})},robots:{index:indexingEnabled()&&p.status==='available',follow:true}};
+  return {title:p.seo_title??`${p.type_name} ${p.transaction==='to-rent'?'for Rent':'for Sale'} in ${p.location_name}, Malta`,description:p.seo_description??`${p.type_name} in ${p.location_name}, Malta. ${formatPrice(p.price,p.transaction)}. Reference ${p.reference}. Contact RE/MAX Elysium to confirm availability.`,alternates:{canonical:propertyPath(p)},openGraph:{title:p.title,description:p.seo_description??p.description.slice(0,180),url:propertyPath(p),type:'website',...(p.main_photo_path?{images:[{url:'/property-image/'+p.id,alt:p.main_photo_alt??p.title}]}:{})},twitter:{card:'summary_large_image',title:p.title,description:p.seo_description??p.description.slice(0,180),...(p.main_photo_path?{images:[siteUrl()+'/property-image/'+p.id]}:{})},robots:{index:indexingEnabled()&&p.status==='available',follow:true}};
 }
 export default async function PropertyPage({params}:{params:Promise<Params>}) {
   const route=await params;
@@ -31,7 +31,7 @@ export default async function PropertyPage({params}:{params:Promise<Params>}) {
   if(!p&&db){
     const oldPath=`/properties/${route.transaction}/${route.location}/${route.slug}`;
     const {data:history}=await db.from('property_redirects').select('property_id').eq('old_path',oldPath).single();
-    if(history){const {data}=await db.from('property_search').select('*').eq('id',history.property_id).single();if(data)p=data as Property;}
+    if(history){const {data}=await db.from('property_search').select('*').eq('id',history.property_id).eq('published',true).single();if(data)p=data as Property;}
   }
   if(!p||!db)notFound();
   const canonical=propertyPath(p);
@@ -51,9 +51,9 @@ export default async function PropertyPage({params}:{params:Promise<Params>}) {
   const residenceType:Record<string,string>={apartment:'Apartment','studio-apartment':'Apartment',penthouse:'Apartment',maisonette:'Apartment',duplex:'Apartment',villa:'SingleFamilyResidence','detached-villa':'SingleFamilyResidence','semi-detached-villa':'SingleFamilyResidence',townhouse:'House',farmhouse:'House','terraced-house':'House','house-of-character':'House',palazzo:'House'};
   const accommodationAttributes=residenceType[p.type_slug]?{...(p.bedrooms!==null?{numberOfBedrooms:p.bedrooms}:{}),...(p.bathrooms!==null?{numberOfBathroomsTotal:p.bathrooms}:{}),...(p.total_area!==null?{floorSize:{'@type':'QuantitativeValue',value:p.total_area,unitCode:'MTK'}}:{})}:{};
   const structured={'@context':'https://schema.org','@graph':[
-    {'@type':'RealEstateListing','@id':url+'#listing',url,name:p.title,description:p.description,dateModified:p.updated_at,datePosted:p.created_at,...(p.main_photo_path?{image:siteUrl()+'/property-image/'+p.id}:{}),
-      mainEntity:{'@type':residenceType[p.type_slug]??'Place',name:p.title,address:{'@type':'PostalAddress',addressLocality:p.location_name,addressCountry:'MT'},...accommodationAttributes},
-      ...(active?{offers:{'@type':'Offer',price:p.price,priceCurrency:'EUR',availability:'https://schema.org/InStock',businessFunction:p.transaction==='to-rent'?'http://purl.org/goodrelations/v1#LeaseOut':'http://purl.org/goodrelations/v1#Sell',seller:{'@id':siteUrl()+'/#agency'}}}:{})},
+    {'@type':'RealEstateListing','@id':url+'#listing',url,name:p.title,description:p.description,identifier:p.reference,dateModified:p.updated_at,datePosted:p.created_at,...(p.main_photo_path?{image:siteUrl()+'/property-image/'+p.id}:{}),
+      mainEntity:{'@type':residenceType[p.type_slug]??'Place',name:p.title,address:{'@type':'PostalAddress',addressLocality:p.location_name,addressCountry:'MT'},...(residenceType[p.type_slug]&&amenities.length?{amenityFeature:amenities.map(name=>({'@type':'LocationFeatureSpecification',name,value:true}))}:{}),...accommodationAttributes},
+      ...(active?{offers:{'@type':'Offer',price:p.price,priceCurrency:'EUR',url,...(p.transaction==='to-rent'&&Boolean(residenceType[p.type_slug])?{priceSpecification:{'@type':'UnitPriceSpecification',price:p.price,priceCurrency:'EUR',unitCode:'MON'}}:{}),availability:'https://schema.org/InStock',businessFunction:p.transaction==='to-rent'?'http://purl.org/goodrelations/v1#LeaseOut':'http://purl.org/goodrelations/v1#Sell',seller:{'@id':siteUrl()+'/#agency'}}}:{})},
     {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:siteUrl()},{'@type':'ListItem',position:2,name:'Properties',item:siteUrl()+'/properties'},{'@type':'ListItem',position:3,name:p.title,item:url}]}
   ]};
   return <><div className="container"><nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/properties">Properties</Link> / {p.location_name}</nav><div className="property-detail-head"><div><p className="eyebrow">{p.location_name} · {p.type_name} · {p.status.replaceAll('-',' ')}</p><h1>{p.title}</h1></div><p className="property-price">{formatPrice(p.price,p.transaction)}</p></div><div className="toolbar"><span>Reference {p.reference}</span></div>{active&&<ListingEvents id={p.id}/>}
