@@ -10,7 +10,7 @@ export default async function robots():Promise<MetadataRoute.Robots> {
     if(data){searchAllowed=data.value.searchAllowed===true;trainingAllowed=data.value.trainingAllowed===true;}
   }
   return {rules:[
-    {userAgent:'*',allow:'/',disallow:['/admin','/account','/saved','/api/','/properties?']},
+    {userAgent:'*',allow:'/',disallow:['/admin','/account','/saved','/api/']},
     {userAgent:['OAI-SearchBot','ChatGPT-User','PerplexityBot','Perplexity-User','Claude-SearchBot','Claude-User'],allow:searchAllowed?'/':undefined,disallow:searchAllowed?['/admin','/account','/saved','/api/']:'/'},
     {userAgent:['GPTBot','CCBot','ClaudeBot','Google-Extended'],allow:trainingAllowed?'/':undefined,disallow:trainingAllowed?['/admin','/account','/saved','/api/']:'/'},
   ],sitemap:siteUrl()+'/sitemap.xml'};
