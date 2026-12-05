@@ -26,6 +26,16 @@ export default async function Home() {
     </section>
     {rows.filter(row=>row.result.properties.length).map(({section,result,href})=><section className="container home-collection" key={section.key}><div className="section-heading"><h2>{section.title}</h2><Link className="text-link" href={href}>View all<span className="sr-only"> {section.title}</span></Link></div>
       <div className="property-grid">{result.properties.map(p=><PropertyCard key={p.id} property={p} whatsapp={company.whatsapp}/>)}</div></section>)}
+    <section className="container section" aria-labelledby="popular-property-searches"><div className="section-heading"><h2 id="popular-property-searches">Explore property in Malta</h2></div><div className="locations-directory">{[
+      ['Property for sale in Malta',{transaction:'for-sale'}],
+      ['Property for rent in Malta',{transaction:'to-rent'}],
+      ['Apartments for rent in Malta',{transaction:'to-rent',type:'apartment'}],
+      ['Apartments for sale in Malta',{transaction:'for-sale',type:'apartment'}],
+      ['Commercial property in Malta',{collection:'commercial'}],
+      ['Luxury property in Malta',{collection:'luxury'}],
+      ['Investment property in Malta',{collection:'investment'}],
+      ...['sliema','gzira','msida','ta-xbiex','st-julians'].flatMap(location=>['for-sale','to-rent'].map(transaction=>[(transaction==='for-sale'?'Property for sale in ':'Property for rent in ')+({'sliema':'Sliema','gzira':'Gżira','msida':'Msida','ta-xbiex':'Ta’ Xbiex','st-julians':'St Julian’s'} as Record<string,string>)[location],{transaction,location}] as [string,Record<string,string>]))
+    ].map(([label,params])=><Link key={String(label)} href={searchUrl(params as Record<string,string>)}>{String(label)}</Link>)}</div></section>
     <EditorialCards/>
     <section className="about-strip"><div className="container about-strip-inner"><div><p className="eyebrow light">LOCAL UNDERSTANDING. A PERSONAL APPROACH.</p><h2>More than a property.<br/><em>A place in your life.</em></h2></div><div><p>Based in Gżira and part of the RE/MAX Malta network, RE/MAX Elysium helps you find property for sale and rent in Malta. Explore apartments, houses and commercial premises, or speak with our team about selling or letting your property.</p><Link href="/about" className="text-link light">Meet RE/MAX Elysium</Link></div></div></section>
     <section className="section container final-contact"><p className="eyebrow">LET’S BEGIN WITH A CONVERSATION</p><h2>Your next chapter<br/><em>starts here.</em></h2><a href={whatsappUrl(company.whatsapp,generalMessage)} className="button primary" target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true"/>Speak with our Gżira team</a><p className="small"><a href={`tel:${company.phone.replaceAll(' ','')}`}>Mobile {company.phone}</a> · {company.officeLocality}, Malta</p></section>
