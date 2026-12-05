@@ -17,9 +17,13 @@ export async function generateMetadata({searchParams}:{searchParams:Promise<Sear
   const transaction=params.transaction;
   const location=typeof params.location==='string'?locations.find(x=>x.slug===params.location):undefined;
   const validTransaction=transaction===undefined||transaction==='for-sale'||transaction==='to-rent';
-  const clean=parsed.success&&validTransaction&&(!params.location||Boolean(location))&&Object.keys(params).every(k=>['transaction','location','page'].includes(k))&&(params.page===undefined||typeof params.page==='string');
-  const canonical=searchUrl({transaction:validTransaction?transaction:undefined,location:location?.slug,page:clean&&params.page!=='1'?params.page:undefined});
-  const title=(transaction==='to-rent'?'Properties for Rent':transaction==='for-sale'?'Properties for Sale':'Properties')+' in '+(location?location.name+', Malta':'Malta');
+  const type=typeof params.type==='string'?propertyTypes.find(x=>x.slug===params.type):undefined;
+  const category=typeof params.collection==='string'&&['commercial','luxury','investment'].includes(params.collection)?params.collection:undefined;
+  const clean=parsed.success&&validTransaction&&(!params.location||Boolean(location))&&(!params.type||Boolean(type))&&(!params.collection||Boolean(category))&&!(type&&category)&&Object.keys(params).every(k=>['transaction','location','type','collection','page'].includes(k))&&(params.page===undefined||typeof params.page==='string');
+  const canonical=searchUrl({transaction:validTransaction?transaction:undefined,location:location?.slug,type:type?.slug,collection:category,page:clean&&params.page!=='1'?params.page:undefined});
+  const names:Record<string,string>={'apartment':'Apartments','penthouse':'Penthouses','maisonette':'Maisonettes','villa':'Villas','studio-apartment':'Studio Apartments','office':'Offices','shop':'Shops','terraced-house':'Terraced Houses','house-of-character':'Houses of Character'};
+  const subject=type?(names[type.slug]??type.name+' Properties'):category==='commercial'?'Commercial Property':category==='luxury'?'Luxury Property':category==='investment'?'Investment Property':'Property';
+  const title=subject+(transaction==='to-rent'?' for Rent':transaction==='for-sale'?' for Sale':' for Sale & Rent')+' in '+(location?location.name+', Malta':'Malta')+(clean&&parsed.success&&parsed.data.page>1?' – Page '+parsed.data.page:'');
   const collection=clean&&parsed.success?await searchProperties(parsed.data):null;
   return {title,description:'Browse available '+title.toLowerCase()+' with RE/MAX Elysium. View prices, photographs, property details and arrange a viewing.',alternates:{canonical},robots:{index:indexingEnabled()&&clean&&collection?.state==='ready'&&collection.properties.length>0,follow:true}};
 }
