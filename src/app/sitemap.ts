@@ -13,10 +13,18 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   const collections=new Set<string>();
   const db=publicDatabase();
   for(let offset=0;offset<49000;offset+=500){
-    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at,type_slug').eq('published',true).eq('status','available').range(offset,offset+499).order('id');
+    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at,type_slug,bedrooms,price').eq('published',true).eq('status','available').range(offset,offset+499).order('id');
     if(error)throw new Error('Sitemap database query failed.');
     for(const p of data){
       collections.add('/properties?transaction='+encodeURIComponent(p.transaction));
+      if(p.type_slug==='apartment'){
+        for(const beds of [1,2,3,4])if(Number(p.bedrooms)>=beds){
+          collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&type=apartment&bedrooms='+beds);
+        }
+      }
+      if(p.transaction==='for-sale'&&Number(p.price)>0){
+        for(const budget of [200000,300000,400000,500000])if(Number(p.price)<=budget)collections.add('/properties?transaction=for-sale&maxPrice='+budget);
+      }
       if(p.type_slug){
         collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&type='+encodeURIComponent(p.type_slug));
         collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&location='+encodeURIComponent(p.location_slug)+'&type='+encodeURIComponent(p.type_slug));
