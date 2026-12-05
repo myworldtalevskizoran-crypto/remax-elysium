@@ -7,8 +7,8 @@ import {siteUrl,indexingEnabled} from '@/lib/env';
 import {getCompany} from '@/lib/settings';
 import './globals.css';
 export const metadata:Metadata={
-  metadataBase:new URL(siteUrl()),title:{default:'RE/MAX Elysium | The Art of Living in Malta',template:'%s | RE/MAX Elysium'},
-  description:'Find your place in Malta with RE/MAX Elysium. Property sales and lettings from our Gżira office.',
+  metadataBase:new URL(siteUrl()),title:{default:'Property for Sale & Rent in Malta | RE/MAX Elysium',template:'%s | RE/MAX Elysium'},
+  description:'Explore property for sale and rent in Malta with RE/MAX Elysium, part of the RE/MAX Malta network. Apartments, houses and commercial property.',
   verification:{other:{'msvalidate.01':'672EF3E9F5E71BFFF6F041C1D2CA4EB3'}},
   robots:{index:indexingEnabled(),follow:indexingEnabled()},
   openGraph:{siteName:'RE/MAX Elysium',locale:'en_MT',type:'website',images:[{url:'/images/valletta-1600.webp',alt:'Valletta seen from Sliema, Malta'}]},
