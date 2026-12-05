@@ -28,7 +28,8 @@ export default async function Properties({searchParams}:{searchParams:Promise<Se
   if(Object.values(params).some(v=>v===''))redirect(searchUrl(params));
   const result=parseSearch(params);
   const company=await getCompany();
-  const heading=params.transaction==='to-rent'?'A place to make your own.':params.transaction==='for-sale'?'Your next chapter, here.':'Find a place that feels like you.';
+  const locality=typeof params.location==='string'?locations.find(x=>x.slug===params.location):undefined;
+  const heading=(params.transaction==='to-rent'?'Property for Rent':params.transaction==='for-sale'?'Property for Sale':'Property for Sale & Rent')+' in '+(locality?locality.name+', Malta':'Malta');
   if(!result.success)return <div className="container"><div className="page-intro"><p className="eyebrow">PROPERTY SEARCH</p><h1>Let’s refine your search.</h1></div><div className="validation-error" role="alert">{result.error.issues.map((x,i)=><p key={i}>{x.message}</p>)}</div><Link href="/properties" className="button primary">Start a new search</Link><div className="section"/></div>;
   const filters=result.data;
   const collection=await searchProperties(filters);
