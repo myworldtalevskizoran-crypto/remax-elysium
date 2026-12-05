@@ -22,7 +22,7 @@ export const officeContactSchema = z.object({
 });
 
 export const officeContact = {
-  phone: '+356 7760 1936',
+  phone: '+356 7760 1935',
   whatsapp: '+356 7775 6076',
   email: 'zoran@remax.com.mt',
   address: '84 Triq Sir Patrick Stuart',
