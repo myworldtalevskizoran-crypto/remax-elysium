@@ -13,10 +13,14 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   const collections=new Set<string>();
   const db=publicDatabase();
   for(let offset=0;offset<49000;offset+=500){
-    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at').eq('published',true).eq('status','available').range(offset,offset+499).order('id');
+    const {data,error}=await db.from('property_search').select('transaction,location_slug,slug,updated_at,type_slug').eq('published',true).eq('status','available').range(offset,offset+499).order('id');
     if(error)throw new Error('Sitemap database query failed.');
     for(const p of data){
       collections.add('/properties?transaction='+encodeURIComponent(p.transaction));
+      if(p.type_slug){
+        collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&type='+encodeURIComponent(p.type_slug));
+        collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&location='+encodeURIComponent(p.location_slug)+'&type='+encodeURIComponent(p.type_slug));
+      }
       collections.add('/properties?location='+encodeURIComponent(p.location_slug));
       collections.add('/properties?transaction='+encodeURIComponent(p.transaction)+'&location='+encodeURIComponent(p.location_slug));
     }
