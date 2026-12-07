@@ -157,7 +157,7 @@ export default function ResidencyPropertyGuide() {
         <Link className="text-link" href={enquiry + '&intent=rent'}>Request a rental shortlist</Link>
         <Link className="text-link" href={enquiry + '&intent=buy'}>Discuss a purchase</Link></div>
       <address>RE/MAX Elysium · The Art of Living<br/>84 Triq Sir Patrick Stuart, Gżira, Malta<br/>
-        <a href="tel:+35677601936">+356 7760 1936</a> · <a href={whatsapp}>WhatsApp +356 7775 6076</a><br/>
+        <a href="tel:+35677601935">+356 7760 1935</a> · <a href={whatsapp}>WhatsApp +356 7775 6076</a><br/>
         <a href="mailto:zoran@remax.com.mt">zoran@remax.com.mt</a> · <Link href="/">remax-elysium.com</Link>
       </address>
     </section>
