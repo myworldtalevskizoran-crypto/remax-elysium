@@ -3,7 +3,7 @@ import {enquiryNames} from '@/lib/lead';
 import {useActionState,useEffect,useState} from 'react';
 import {submitEnquiry} from '@/app/contact/actions';
 
-export function EnquiryForm({id,intent,property,available,email,defaults={}}:{defaults?:{location?:string;type?:string};id:string;intent:string;property:string;available:boolean;email:string}) {
+export function EnquiryForm({id,intent,property,available,email,defaults={},residency=false}:{residency?:boolean;defaults?:{location?:string;type?:string};id:string;intent:string;property:string;available:boolean;email:string}) {
   const [state,action,pending] = useActionState(submitEnquiry,'');
   const [source,setSource]=useState('');
   useEffect(()=>{
@@ -25,6 +25,13 @@ export function EnquiryForm({id,intent,property,available,email,defaults={}}:{de
     <label>Reason for contacting us<select name="intent" defaultValue={intent}>
       {Object.entries(enquiryNames).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>
+    {residency && <>
+      <input type="hidden" name="guide" value="malta-residency-property"/>
+      <label>Residency or relocation purpose<select name="programme" defaultValue="">
+        <option value="">Select if relevant</option><option>MPRP</option><option>Family relocation</option>
+        <option>Property investment</option><option>Professional referral</option><option>Other</option>
+      </select></label>
+    </>}
     <label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={150}/></label>
     <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>
     <label>Telephone with country code<input name="phone" type="tel" autoComplete="tel" required maxLength={40} pattern={'\\+[1-9][0-9 ]{6,28}[0-9]'} placeholder="+356 7760 1936" /></label>

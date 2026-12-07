@@ -1,3 +1,5 @@
+import {residencyGuide} from './residency-guide';
+
 export const guides=[
  {slug:'buying-property-in-malta',title:'From offer to final deed in Malta',category:'Buying',intro:'Engage a notary early enough to investigate title and explain what you will commit to before signing.',sections:[
  ['Before you make an offer','Ask for the property plan, what is included in the sale, the tenure and whether any ground rent is payable. Give the documents to your notary. Arrange an independent technical inspection and ask your lender what it needs before approving finance.'],
@@ -23,3 +25,5 @@ export const guides=[
  ['Prices','The national residential property price index rose 6.9% year on year in the second quarter of 2026. This historical measure does not predict the price or future return of a specific home. Compare similar properties and consult the latest NSO series before making a decision.']],
  sources:[['NSO — Residential Property Transactions, September 2026 (9 October 2026)','https://nso.gov.mt/residential-property-transactions-september-2026/'],['NSO — Residential Property Price Index, Q2 2026 (1 October 2026)','https://nso.gov.mt/residential-property-price-index-rppi-q2-2026/'],['NSO — latest property releases','https://nso.gov.mt/property/']]}
 ];
+
+export const guideDirectory = [residencyGuide, ...guides];

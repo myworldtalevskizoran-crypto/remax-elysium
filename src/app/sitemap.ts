@@ -1,4 +1,4 @@
-import {guides} from '@/lib/guides';
+import {guideDirectory} from '@/lib/guides';
 import type {MetadataRoute} from 'next';
 import {indexingEnabled,siteUrl} from '@/lib/env';
 import {publicDatabase} from '@/lib/supabase/public';
@@ -7,7 +7,7 @@ export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   if(!indexingEnabled())return [];
   const base=siteUrl();
-  const pages=['','/properties','/locations','/about','/contact','/careers','/guides',...guides.map(g=>'/guides/'+g.slug)].map(path=>({url:base+path}));
+  const pages=['','/properties','/locations','/about','/contact','/careers','/guides',...guideDirectory.map(g=>'/guides/'+g.slug)].map(path=>({url:base+path}));
   // Paginate: Supabase's default 1,000-row cap must not silently omit listings.
   const properties:MetadataRoute.Sitemap=[];
   const collections=new Set<string>();

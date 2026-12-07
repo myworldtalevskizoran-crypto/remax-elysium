@@ -1,3 +1,4 @@
+import {residencyGuide} from '@/lib/residency-guide';
 import {getCompany} from '@/lib/settings';
 import {whatsappUrl} from '@/lib/whatsapp';
 
@@ -12,6 +13,8 @@ export async function GET() {
     '- [Property for sale](' + site + '/properties?transaction=for-sale): Sales listings.',
     '- [Property for rent](' + site + '/properties?transaction=to-rent): Rental listings.',
     '- [Locations](' + site + '/locations): Browse by locality.', '',
+    '## Property guides', '',
+    '- [' + residencyGuide.title + '](' + site + residencyGuide.path + '): ' + residencyGuide.intro, '',
     '## Agency information', '',
     '- [Contact](' + site + '/contact): Enquiries and viewings.',
     '- [Sitemap](' + site + '/sitemap.xml): Discover published pages.', '',
