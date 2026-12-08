@@ -1,8 +1,11 @@
 'use client';
 import {useEffect} from 'react';
 import {referral} from '@/lib/referral';
+// The document referrer remains the original external page across client-side navigation.
+let entry:ReturnType<typeof referral>|undefined;
 export function readReferral(){
-  const current=referral(window.location.search,document.referrer);
+  if(entry===undefined)entry=referral(window.location.search,document.referrer);
+  const current=entry;
   try{
     if(current){
       sessionStorage.setItem('elysium-source',current.source);

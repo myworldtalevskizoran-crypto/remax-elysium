@@ -18,8 +18,8 @@ type Params={transaction:string;location:string;slug:string};
 const getProperty=cache(async(slug:string)=>{
   if(!hasDatabase())return null;
   const db=publicDatabase();
-  const {data,error}=await db.from('property_search').select('*').eq('slug',slug).eq('published',true).single();
-  if(error)return null;
+  const {data,error}=await db.from('property_search').select('*').eq('slug',slug).eq('published',true).maybeSingle();
+  if(error)throw new Error('Public listing lookup failed.');
   return data as Property;
 });
 export async function generateMetadata({params}:{params:Promise<Params>}):Promise<Metadata> {

@@ -6,7 +6,7 @@ import {publicDatabase} from '@/lib/supabase/public';
 import {resolveLanding,eligibleLanding,broaderLocalPath} from '@/lib/collection-seo';
 import {Breadcrumbs,breadcrumbData,JsonLd} from '@/components/seo-navigation';
 import {whatsappUrl} from '@/lib/whatsapp';
-import {redirect} from 'next/navigation';
+import {notFound,redirect} from 'next/navigation';
 import {LayoutGrid,List,X} from 'lucide-react';
 import {SearchForm} from '@/components/search-form';
 import {PropertyCard} from '@/components/property-card';
@@ -45,6 +45,7 @@ export default async function Properties({searchParams}:{searchParams:Promise<Se
   if(!result.success)return <div className="container"><div className="page-intro"><p className="eyebrow">PROPERTY SEARCH</p><h1>Let’s refine your search.</h1></div><div className="validation-error" role="alert">{result.error.issues.map((x,i)=><p key={i}>{x.message}</p>)}</div><Link href="/properties" className="button primary">Start a new search</Link><div className="section"/></div>;
   const filters=result.data;
   const collection=await getResults(JSON.stringify(params));
+  if(collection.state==='ready'&&filters.page>1&&!collection.properties.length)notFound();
   const editorial=page&&clean&&pagination===1?page:undefined;
   const crumbs=[{name:'Home',path:'/'},...(canonical!=='/properties'?[{name:'Properties',path:'/properties'}]:[]),{name:heading+(pagination>1?' – Page '+pagination:''),path:canonical}];
   const intent=filters.collection==='commercial'?'commercial':filters.collection==='investment'?'investment':filters.transaction==='to-rent'?'rent':filters.transaction==='for-sale'?'buy':'property';
