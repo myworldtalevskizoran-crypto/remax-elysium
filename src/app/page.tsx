@@ -31,6 +31,7 @@ export default async function Home() {
       ['Property for rent in Malta',{transaction:'to-rent'}],
       ['Apartments for rent in Malta',{transaction:'to-rent',type:'apartment'}],
       ['Apartments for sale in Malta',{transaction:'for-sale',type:'apartment'}],
+      ['Penthouses for sale in Malta',{transaction:'for-sale',type:'penthouse'}],
       ['Commercial property in Malta',{collection:'commercial'}],
       ['Luxury property in Malta',{collection:'luxury'}],
       ['Investment property in Malta',{collection:'investment'}],

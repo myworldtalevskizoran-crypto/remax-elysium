@@ -12,6 +12,7 @@ export const residencyGuide = {
   width: 1536,
   height: 864,
   date: '2026-12-07',
+  updated: '2026-12-08',
   dateLabel: '7 December 2026',
 };
 

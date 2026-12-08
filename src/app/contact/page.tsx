@@ -7,7 +7,7 @@ import {EnquiryForm} from '@/components/enquiry-form';
 import {getCompany} from '@/lib/settings';
 import {hasDatabase} from '@/lib/env';
 import {whatsappUrl} from '@/lib/whatsapp';
-export const metadata={title:'Contact our Gżira office',alternates:{canonical:'/contact'}};
+export const metadata={title:'Contact our Gżira real estate office',description:'Request a property viewing, sale valuation or rental shortlist from RE/MAX Elysium. Find our Gżira office, call the team or enquire on WhatsApp.',alternates:{canonical:'/contact'}};
 
 export default async function Contact({searchParams}:{searchParams:Promise<{guide?:string;intent?:string;property?:string;type?:string|string[];location?:string|string[]}>}) {
   const [c,params] = await Promise.all([getCompany(),searchParams]);

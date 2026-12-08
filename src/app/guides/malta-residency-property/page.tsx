@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'article', siteName: 'RE/MAX Elysium', locale: 'en_MT', url,
     title: guide.seoTitle, description: guide.description, section: 'Malta property guides',
-    publishedTime: guide.date, modifiedTime: guide.date,
+    publishedTime: guide.date, modifiedTime: guide.updated,
     images: [{url: jpeg, type: 'image/jpeg', width: guide.width, height: guide.height, alt: guide.alt}],
   },
   twitter: {card: 'summary_large_image', title: guide.seoTitle, description: guide.description,
@@ -38,7 +38,7 @@ const structured = {
   '@graph': [
     {'@type': 'Article', '@id': url + '#article', mainEntityOfPage: url, url,
       headline: guide.title, description: guide.description, image: {'@id': url + '#photo'},
-      author: office, publisher: office, datePublished: guide.date, dateModified: guide.date,
+      author: office, publisher: office, datePublished: guide.date, dateModified: guide.updated,
       inLanguage: 'en-GB', articleSection: 'Malta property guides', citation: Object.values(sources).map(([,href]) => href)},
     {'@type': 'ImageObject', '@id': url + '#photo', url: jpeg, contentUrl: jpeg, width: guide.width,
       height: guide.height, encodingFormat: 'image/jpeg', description: guide.alt},
@@ -64,7 +64,7 @@ export default function ResidencyPropertyGuide() {
     <p className="eyebrow">{guide.category}</p>
     <h1>{guide.title}</h1>
     <p>For a new Malta Permanent Residence Programme (MPRP) application, you can rent a home in Malta or Gozo for at least <strong>€14,000 a year</strong> or buy one for at least <strong>€375,000</strong>. Either route can meet the property requirement. The home must also suit your household, and the qualifying property obligation runs for five years from the date Residency Malta Agency issues your certificate.</p>
-    <p className="small">By RE/MAX Elysium · Published <time dateTime={guide.date}>{guide.dateLabel}</time> · Last reviewed <time dateTime={guide.date}>{guide.dateLabel}</time></p>
+    <p className="small">By RE/MAX Elysium · Published <time dateTime={guide.date}>{guide.dateLabel}</time> · Last reviewed <time dateTime={guide.updated}>8 December 2026</time></p>
     <Image className={styles.photo} src={guide.image} width={guide.width} height={guide.height} sizes="(max-width: 800px) 94vw, 760px" alt={guide.alt} preload/>
     <p>If you are deciding between a lease in Sliema and a purchase near your children’s school, start with two questions. What will your licensed agent need to submit, and which home would you actually want to live in? This guide covers both decisions. <Source id="programme">Read the official MPRP requirements.</Source></p>
 
@@ -129,7 +129,7 @@ export default function ResidencyPropertyGuide() {
     <section>
       <h2>Permanent residence, temporary residence and citizenship</h2>
       <p>Searches for a “Malta Golden Visa” often lead to the MPRP. Its outcome is the right to reside permanently in Malta while the applicable conditions continue to be met. A temporary route serves a different purpose. For example, Identità’s Single Permit allows an eligible third-country national to reside and work in Malta for the employment and period authorised. The MPRP also has its own optional temporary residence process for applicants. A temporary document is distinct from the final permanent residence certificate. <Source id="single">Identità’s Single Permit guidance</Source> · <Source id="programme">Residency Malta’s MPRP overview</Source>.</p>
-      <p>Another programme involving a qualifying property is the Global Residence Programme. MTCA administers it as a special tax regime for eligible people from outside the EU, EEA and Switzerland. Ask a tax adviser about its own property conditions and tax treatment before using any figures in a relocation budget. The MPRP thresholds in the table apply specifically to the MPRP. <Source id="tax">Read MTCA’s Global Residence Programme guidance.</Source></p>
+      <p>Another programme involving a qualifying property is the Global Residence Programme. MTCA administers it as a special tax regime for eligible people from outside the EU, EEA and Switzerland. Ask a tax adviser about its own property conditions and tax treatment before using any figures in a relocation budget. MTCA also excludes long-term residents from the GRP. Its official page lists authorised mandatories and application guidance. If you intend to work in Malta, check the separate work-permit requirements. Give your adviser the exact address, lease term and annual rent or purchase price before agreeing to reserve a home. The MPRP figures in the table apply specifically to permanent residence. <Source id="tax">Read MTCA’s Global Residence Programme guidance.</Source></p>
       <h3>What happened to the “Golden Passport” programme?</h3>
       <p>On 29 April 2025 the Court of Justice of the European Union ruled against Malta’s investor citizenship scheme in Commission v Malta. Malta subsequently discontinued its citizenship-by-investment programme. An advert offering citizenship in exchange for renting an apartment or purchasing a €375,000 home misstates the position. <Source id="court">Court judgment summary, C-181/23</Source> · <Source id="discontinued">Maltese Citizenship (Amendment) Act 2025</Source>.</p>
       <h3>How does citizenship by merit treat housing?</h3>

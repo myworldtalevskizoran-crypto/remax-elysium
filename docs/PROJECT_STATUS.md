@@ -150,3 +150,7 @@ Tested live listing HTML and the gallery's first original published image for al
 ## Importer milestone 2 — private staging and background processing
 
 The existing Supabase project now hosts a role-restricted importer, persistent jobs with exclusive expiring leases, private original photo storage, field-protected synchronisation, a JWT-protected Edge Function and a conditional pg_cron/pg_net runner. Automatic source synchronisation defaults to off. The queue drains with the browser closed. No new project, paid service or production site deployment was created. All 74 ordered source image URLs passed live binary image validation. Isolated database tests covered visibility before/after approval, duplicate submissions, edit protection, cancellation and retry. Live acceptance jobs remain unpublished.
+
+## 8 December 2026 — organic property discovery
+
+The existing search URLs serve editorial transaction, type, feature and locality collections. One catalogue controls page metadata and sitemap eligibility from published, available inventory. Filtered editorial collections need at least two matches. Other filters remain available for buyers and tenants. Public listings link to related stock; the guide directory covers relocation, investment and owners. The CRM records recognised search/AI referral labels and reports organic enquiries and viewing requests. Search and training crawler controls remain separate.

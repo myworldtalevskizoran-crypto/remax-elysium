@@ -53,11 +53,7 @@ export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, r
     if(references.length)rows.sort((a,b)=>references.indexOf(a.reference)-references.indexOf(b.reference));
     const offset=references.length?(filters.page-1)*PAGE_SIZE:0;
     const selected=rows.slice(offset,offset+limit);
-    const paths=selected.flatMap(row=>row.main_photo_path?[row.main_photo_path]:[]);
-    const signed=paths.length?await db.storage.from('property-photos').createSignedUrls(paths,3600):null;
-    const urls=new Map(signed?.data?.map(item=>[item.path,item.signedUrl]));
-    const properties=selected.map(row=>({...row,imageUrl:row.main_photo_path?urls.get(row.main_photo_path)??null:null}));
-    return {state:'ready',properties,count:count??0};
+    return {state:'ready',properties:selected,count:count??0};
   }catch { return {state:'error',properties:[],count:null}; }
 }
 export function propertyPath(p:Pick<Property,'transaction'|'location_slug'|'slug'>) {
