@@ -17,7 +17,7 @@ export default function GoogleAdsConsent(){
   if(!ready)return null;
   return <>
     {choice==='granted' && <>
-      <Script id="google-ads-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied',analytics_storage:'denied'});gtag('js',new Date());gtag('config','${ID}');`}</Script>
+      <Script id="google-ads-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied',analytics_storage:'denied'});gtag('js',new Date());gtag('config','${ID}');if(window.location.pathname==='/'){gtag('event','conversion',{'send_to':'AW-18577454681/QpB_CPjq18kdENnstZpF'});}`}</Script>
       <Script src={'https://www.googletagmanager.com/gtag/js?id='+ID} strategy="afterInteractive"/>
     </>}
     {(!choice||open)?<aside aria-label="Advertising privacy preferences" style={{position:'fixed',bottom:16,left:16,right:16,maxWidth:420,zIndex:10000,background:'#fff',color:'#172033',padding:16,border:'1px solid #ccc',borderRadius:8,boxShadow:'0 4px 20px #0002'}}>
