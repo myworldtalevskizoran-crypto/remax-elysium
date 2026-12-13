@@ -14,11 +14,14 @@ export const dynamic='force-dynamic';
 export const metadata={alternates:{canonical:'/'}};
 export default async function Home() {
   const [company,home]=await Promise.all([getCompany(),getHomepage()]);
-  const rows=await Promise.all(home.sections.filter(s=>s.enabled).map(async section=>{
+  const ordered=home.sections.filter(s=>s.enabled).sort((a,b)=>Number(b.key==='exclusive')-Number(a.key==='exclusive'));
+  const candidates=await Promise.all(ordered.map(async section=>{
     const params=collections[section.key].params;
-    const result=await searchProperties(searchSchema.parse(params),section.limit,section.references);
+    const result=await searchProperties(searchSchema.parse(params),section.references.length?section.limit:Math.min(60,section.limit+24),section.references);
     return {section,result,href:searchUrl(params)};
   }));
+  const seen=new Set<string>();
+  const rows=candidates.map(row=>({...row,result:{...row.result,properties:row.result.properties.filter(p=>!seen.has(p.id)).slice(0,row.section.limit).map(p=>{seen.add(p.id);return p;})}}));
   return <>
     <section className="hero" aria-labelledby="hero-title">
       <picture className="hero-photo">{!home.image&&<><source media="(max-width:640px)" srcSet="/images/valletta-800.webp"/><source media="(max-width:1600px)" srcSet="/images/valletta-1600.webp"/></>}<img src={home.image||'/images/valletta-2400.webp'} alt={home.image?'':'Valletta across Marsamxett Harbour'} fetchPriority="high" width={2400} height={904}/></picture>
