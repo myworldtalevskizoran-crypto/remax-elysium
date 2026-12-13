@@ -21,7 +21,8 @@ const common: Record<string, [string, string, string[]]> = {
 };
 export const locations = official.map(row => {
   const [name, slug, aliases] = common[row.name] ?? [row.name,slugify(row.name),[]];
-  return {...row,name,slug,officialName:row.name,isCouncil:row.name===row.council,aliases};
+  const displayName=common[row.name]?name:name.replace(/^(?:Il-|Ir-|Is-|It-|Ix-|Iż-|Id-|In-|L-|Ħal\s+)/i,'');
+  return {...row,name:displayName,slug,officialName:row.name,isCouncil:row.name===row.council,aliases:[...aliases,row.name]};
 }).sort((a,b)=>a.name.localeCompare(b.name,'en'));
 
 export const commercialNames=['Commercial Property','Office','Retail Space','Restaurant','Warehouse','Garage','Land','Development Site',
