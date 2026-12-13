@@ -1,3 +1,4 @@
+import {publishedNews} from '@/lib/news';
 import {guideDirectory} from '@/lib/guides';
 import type {MetadataRoute} from 'next';
 import {indexingEnabled,siteUrl} from '@/lib/env';
@@ -7,7 +8,7 @@ export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap> {
   if(!indexingEnabled())return [];
   const base=siteUrl();
-  const pages=['','/properties','/locations','/about','/contact','/careers','/guides',...guideDirectory.map(g=>'/guides/'+g.slug)].map(path=>({url:base+path}));
+  const pages=['','/properties','/locations','/about','/contact','/careers','/guides','/news',...guideDirectory.map(g=>'/guides/'+g.slug)].map(path=>({url:base+path}));
   // Paginate: Supabase's default 1,000-row cap must not silently omit listings.
   const properties:MetadataRoute.Sitemap=[];
   const collections=new Set<string>();
@@ -41,5 +42,5 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap> {
     if(data.length<500)break;
   }
   // Next.js sitemap serializer emits loc values verbatim; escape XML entities once.
-  return [...pages,...Array.from(collections,path=>({url:base+path})),...properties].slice(0,50000).map(entry=>({...entry,url:entry.url.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}));
+  return [...pages,...publishedNews().map(a=>({url:base+'/news/'+a.slug,lastModified:a.updatedAt})),...Array.from(collections,path=>({url:base+path})),...properties].slice(0,50000).map(entry=>({...entry,url:entry.url.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}));
 }
