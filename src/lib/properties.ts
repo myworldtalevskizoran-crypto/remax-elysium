@@ -42,7 +42,7 @@ export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, r
     if(filters.availableBy)query=query.lte('available_from',filters.availableBy);
     if(filters.reference)query=query.eq('reference',filters.reference);
     if(filters.collection==='investment')query=query.eq('investment',true);
-    if(filters.collection==='commercial')query=query.eq('commercial',true);
+    if(filters.collection==='commercial')query=query.eq('commercial',true).neq('type_slug','garage');
     if(filters.collection==='luxury')query=query.contains('feature_slugs',['luxury-finish']);
     if(filters.sort==='featured')query=query.order('featured',{ascending:false});
     if(filters.sort==='price-asc'||filters.sort==='price-desc')query=query.order('price',{ascending:filters.sort==='price-asc'});
