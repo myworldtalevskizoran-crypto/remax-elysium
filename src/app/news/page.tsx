@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import {publishedNews} from '@/lib/news';
+export const metadata={title:'News & Insights | RE/MAX Elysium',description:'Malta property news, regulations and residency updates.',alternates:{canonical:'/news'}};
+export default function NewsPage(){return <main className="mx-auto max-w-6xl px-6 py-12"><h1 className="text-4xl font-bold">News &amp; Insights</h1><p className="my-4">Malta property news, regulations and residency updates.</p><div className="grid gap-6 md:grid-cols-3">{publishedNews().map(a=><Link key={a.slug} href={'/news/'+a.slug} className="overflow-hidden rounded-xl border"><img src={a.image} alt={a.imageAlt} className="aspect-video w-full object-cover"/><div className="p-5"><p>{a.category} · <time dateTime={a.publishedAt}>{a.publishedAt}</time></p><h2 className="text-xl font-bold">{a.title}</h2><p>{a.description}</p></div></Link>)}</div></main>}
