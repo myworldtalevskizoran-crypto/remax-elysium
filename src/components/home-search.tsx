@@ -5,9 +5,9 @@ import {Search} from 'lucide-react';
 import {propertyTypes,locations} from '@/lib/taxonomy';
 import {MultiSelect} from './multi-select';
 
-const modes=['Buy','Sell','Rent','Commercial'] as const;
+const modes=['Rent','Buy','Commercial','Sell'] as const;
 export function HomeSearch(){
-  const [mode,setMode]=useState<typeof modes[number]>('Buy');
+  const [mode,setMode]=useState<typeof modes[number]>('Rent');
   const [reference,setReference]=useState(false);
   const selling=mode==='Sell';
   return <div className="home-search" id="home-search">
