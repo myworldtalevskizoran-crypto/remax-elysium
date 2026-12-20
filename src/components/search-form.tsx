@@ -2,20 +2,23 @@ import {Search,SlidersHorizontal} from 'lucide-react';
 import {locations,propertyTypes,features,conditions,furnishings} from '@/lib/taxonomy';
 import type {SearchFilters} from '@/lib/search';
 import {MultiSelect} from './multi-select';
-export function SearchForm({filters,hero=false}:{filters?:SearchFilters;hero?:boolean}) {
-  return <form action="/properties" method="get" className={`search-form ${hero?'hero-search':''}`}>
+export function SearchForm({filters,hero=false,modal=false}:{filters?:SearchFilters;hero?:boolean;modal?:boolean}) {
+  const advancedCount=filters?filters.feature.length+[filters.minPrice,filters.bedrooms,filters.bathrooms,filters.reference,filters.condition,filters.furnishing,filters.availableBy,filters.minArea,filters.maxArea,filters.collection].filter(v=>v!==undefined&&v!=='').length:0;
+  return <form action="/properties" method="get" className={`search-form ${hero?'hero-search':''} ${modal?'dialog-search-form':''}`}>
+    <div className={modal?'dialog-search-fields':undefined}>
     <fieldset className="transaction-tabs"><legend className="sr-only">Transaction type</legend>
-      <label><input type="radio" name="transaction" value="for-sale" defaultChecked={!filters?.transaction||filters.transaction==='for-sale'}/><span>For Sale</span></label>
+      {modal&&<label><input type="radio" name="transaction" value="" defaultChecked={!filters?.transaction}/><span>All</span></label>}
+      <label><input type="radio" name="transaction" value="for-sale" defaultChecked={(!modal&&!filters?.transaction)||filters?.transaction==='for-sale'}/><span>For Sale</span></label>
       <label><input type="radio" name="transaction" value="to-rent" defaultChecked={filters?.transaction==='to-rent'}/><span>To Rent</span></label>
     </fieldset>
     <div className="primary-filters">
       <div className="filter-field"><span className="field-label">Location</span><MultiSelect name="location" label="Anywhere in Malta" options={locations} selected={filters?.location}/></div>
       <div className="filter-field"><span className="field-label">Property type</span><MultiSelect name="type" label="All property types" options={propertyTypes} selected={filters?.type}/></div>
       <label className="filter-field"><span className="field-label">Maximum price</span><input type="number" name="maxPrice" min="0" step="1" defaultValue={filters?.maxPrice} placeholder="No maximum" inputMode="numeric"/></label>
-      <button className="button primary search-button" type="submit"><Search size={18} aria-hidden="true"/>Search properties</button>
+      {!modal&&<button className="button primary search-button" type="submit"><Search size={18} aria-hidden="true"/>Search properties</button>}
     </div>
-    <details id="detailed-search" className="advanced-filters" open={!hero&&Boolean(filters)||Boolean(filters&&(filters.feature.length||filters.minPrice!==undefined||filters.bedrooms!==undefined||filters.bathrooms!==undefined||filters.reference||filters.condition||filters.furnishing||filters.availableBy||filters.minArea!==undefined||filters.maxArea!==undefined||filters.collection))}>
-      <summary><SlidersHorizontal size={16} aria-hidden="true"/>More filters{Boolean(filters?.feature.length)&&` (${filters!.feature.length})`}</summary>
+    <details id="detailed-search" className="advanced-filters" open={modal?undefined:!hero&&Boolean(filters)||advancedCount>0}>
+      <summary><SlidersHorizontal size={16} aria-hidden="true"/>More filters{advancedCount>0&&` (${advancedCount})`}</summary>
       <div className="advanced-panel">
         <div className="form-grid">
           <label>Minimum price (€)<input name="minPrice" type="number" min="0" defaultValue={filters?.minPrice} placeholder="No minimum"/></label>
@@ -30,9 +33,11 @@ export function SearchForm({filters,hero=false}:{filters?:SearchFilters;hero?:bo
           <label>Collection<select name="collection" defaultValue={filters?.collection??''}><option value="">All properties</option><option value="reduced">Recently reduced</option><option value="popular">Most viewed this month</option><option value="featured">Featured properties</option><option value="exclusive">Exclusive properties</option><option value="luxury">Luxury properties</option><option value="investment">Investment opportunities</option><option value="commercial">Commercial properties</option></select></label>
         </div>
         <fieldset className="feature-options"><legend>Make it yours</legend><div>{features.map(x=><label key={x.slug}><input type="checkbox" name="feature" value={x.slug} defaultChecked={filters?.feature.includes(x.slug)}/><span>{x.name}</span></label>)}</div></fieldset>
-        <button className="button primary" type="submit">Apply filters</button>
+        {!modal&&<button className="button primary" type="submit">Apply filters</button>}
       </div>
     </details>
+    </div>
+    {modal&&<div className="dialog-search-actions"><button className="button primary" type="submit"><Search size={18} aria-hidden="true"/>Apply filters</button></div>}
     {filters&&<input type="hidden" name="sort" value={filters.sort}/>}
     {filters&&<input type="hidden" name="view" value={filters.view}/>}
   </form>;
