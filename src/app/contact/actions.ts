@@ -6,6 +6,8 @@ import {z} from 'zod';
 import {publicDatabase} from '@/lib/supabase/public';
 import {serviceDatabase} from '@/lib/supabase/service';
 import {deliverEnquiry} from '@/lib/enquiry-mail';
+import {deliverWebsiteLead,retryWebsiteLeads} from '@/lib/website-lead-delivery';
+import {after} from 'next/server';
 import {hasDatabase} from '@/lib/env';
 
 const schema = z.object({
@@ -25,14 +27,19 @@ export async function submitEnquiry(_previous:string, form:FormData):Promise<str
   const secret = token || process.env.SUPABASE_SECRET_KEY;
   if (!hasDatabase() || !secret) return 'Online submission is unavailable. Please use the office email or WhatsApp link.';
   const d = input.data;
-  const db = token ? publicDatabase() : serviceDatabase();
+  const distribution = process.env.VERCEL_ENV==='production' && Boolean(process.env.SUPABASE_SECRET_KEY);
+  const db = distribution ? serviceDatabase() : token ? publicDatabase() : serviceDatabase();
   const ip = process.env.VERCEL === '1' ? (await headers()).get('x-vercel-forwarded-for')?.split(',')[0].trim() : 'local';
   const bucket = createHmac('sha256',secret).update('enquiry:'+ (ip || 'unknown')).digest('hex');
-  const {error,data} = await db.rpc('submit_qualified_enquiry',{submission_id:d.id, intent:d.intent==='valuation'?'sell':['commercial','investment','general','career'].includes(d.intent)?'property':d.intent,
+  const {error,data} = await db.rpc(distribution?'submit_website_enquiry_for_distribution':'submit_qualified_enquiry',{submission_id:d.id, intent:d.intent==='valuation'?'sell':['commercial','investment','general','career'].includes(d.intent)?'property':d.intent,
     lead_details:{...(d.guide?{guide:d.guide,programme:d.programme||undefined}:{}),source:d.source||'unknown',purpose:d.intent,location:d.location,type:d.type,budget:d.budget,moving:d.moving,bedrooms:d.bedrooms,contactMethod:d.contactMethod,marketing:d.marketing==='on'}, contact_name:d.name,
     contact_email:d.email, contact_phone:d.phone,enquiry_message:d.message,listing_id:d.property || null,server_token:token || null,rate_bucket:bucket});
   if (data === 'limited') return 'Too many submissions. Please try again in 15 minutes.';
   if (error || data !== 'received') return 'Your enquiry could not be saved. Please retry or contact the office.';
+  if (distribution) after(async()=>{
+    await deliverWebsiteLead(d.id).catch(()=>console.error('Website lead delivery deferred.'));
+    await retryWebsiteLeads().catch(()=>console.error('Website lead retry deferred.'));
+  });
   if (process.env.SUPABASE_SECRET_KEY) await deliverEnquiry(d.id).catch(() => {});
   return 'received';
 }

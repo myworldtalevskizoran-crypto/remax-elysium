@@ -1,3 +1,9 @@
+## Website → Elysium Lead System (21 December 2026)
+
+The production contact server atomically queues a private, immutable delivery payload with the existing enquiry. Linked sale/rental listings and explicit enquiry purposes determine routing; unclear enquiries remain for qualification. The existing email outbox is unchanged. The separate admin delivery status and retry action distinguish CRM storage from Lead System receipt. Source-specific authentication, UUID idempotency and bounded retry leases prevent duplicates. A daily authenticated retry and opportunistic retry on new enquiries cover transient failures without requiring a plan upgrade. No historical or preview enquiries are automatically forwarded. Direct telephone, email and WhatsApp conversations are not captured by contact-form integration.
+
+Supabase project dheyhtcacrpusppkqolq: migration 20261221193857 (website_lead_delivery) applied. Rollback-only synthetic rent intake and repeated submission checked; no live data or WhatsApp messages generated. Production activation requires the private `LEAD_SYSTEM_SOURCE_TOKEN` configured on Vercel and the daily retry requires `CRON_SECRET`. Deployment and live delivery verification are separate acceptance checks.
+
 # Project status — 30 November 2026
 
 ## Public navigation, editorial shelves and real analytics
