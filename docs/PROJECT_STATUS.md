@@ -1,3 +1,7 @@
+## Public listing bandwidth (22 December 2026)
+
+Search selects only card fields. Fixed homepage collections revalidate after 60 seconds. Cards and galleries share stable image URLs. On a cache miss the anonymous database client verifies publication and photo membership before fetching the original with a short-lived internal signature. Successful images can persist for five minutes in browsers and thirty minutes on the CDN after changes. Private buckets, uploads and original files are unchanged. Local typecheck, production build and 38 tests passed. Check actual egress over a full billing period.
+
 ## Website → Elysium Lead System (21 December 2026)
 
 The production contact server atomically queues a private, immutable delivery payload with the existing enquiry. Linked sale/rental listings and explicit enquiry purposes determine routing; unclear enquiries remain for qualification. The existing email outbox is unchanged. The separate admin delivery status and retry action distinguish CRM storage from Lead System receipt. Source-specific authentication, UUID idempotency and bounded retry leases prevent duplicates. A daily authenticated retry and opportunistic retry on new enquiries cover transient failures without requiring a plan upgrade. No historical or preview enquiries are automatically forwarded. Direct telephone, email and WhatsApp conversations are not captured by contact-form integration.
@@ -156,3 +160,4 @@ Tested live listing HTML and the gallery's first original published image for al
 ## Importer milestone 2 — private staging and background processing
 
 The existing Supabase project now hosts a role-restricted importer, persistent jobs with exclusive expiring leases, private original photo storage, field-protected synchronisation, a JWT-protected Edge Function and a conditional pg_cron/pg_net runner. Automatic source synchronisation defaults to off. The queue drains with the browser closed. No new project, paid service or production site deployment was created. All 74 ordered source image URLs passed live binary image validation. Isolated database tests covered visibility before/after approval, duplicate submissions, edit protection, cancellation and retry. Live acceptance jobs remain unpublished.
+

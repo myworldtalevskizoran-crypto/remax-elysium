@@ -37,11 +37,14 @@ export default async function PropertyPage({params}:{params:Promise<Params>}) {
   const canonical=propertyPath(p);
   if(canonical!==`/properties/${route.transaction}/${route.location}/${route.slug}`)permanentRedirect(canonical);
   const c=await getCompany();
-  const {data:photos}=await db.from('property_photos').select('storage_path,alt_text').eq('property_id',p.id).order('is_main',{ascending:false}).order('sort_order');
+  const {data:photos}=await db.from('property_photos').select('id,storage_path,alt_text').eq('property_id',p.id).order('is_main',{ascending:false}).order('sort_order');
   const originalPhotos=photos??[];
-  const signed=originalPhotos.length?await db.storage.from('property-photos').createSignedUrls(originalPhotos.map(photo=>photo.storage_path),3600):null;
-  const photoUrls=new Map(signed?.data?.map(photo=>[photo.path,photo.signedUrl]));
-  const gallery=originalPhotos.map(photo=>({...photo,url:photoUrls.get(photo.storage_path)??undefined}));
+  const imageBase='/property-image/'+p.id;
+  const gallery=originalPhotos.map(photo=>({
+    ...photo,
+    url:p.status==='available'&&photo.storage_path===p.main_photo_path
+      ? imageBase : imageBase+'?photo='+encodeURIComponent(photo.id),
+  }));
   const [agency,extras]=await Promise.all([db.rpc('listing_agent',{listing:p.id}),db.from('properties').select('marketing_copy,source_attribution,source_features,permit_class,street_frontage,floor_level,key_money,annual_rent,sole_agency').eq('id',p.id).single()]);
   const amenities=[...new Set([...p.feature_names,...(extras.data?.source_features??[])])] as string[];
   const active=p.status==='available';

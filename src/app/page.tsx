@@ -1,3 +1,4 @@
+import {unstable_cache} from 'next/cache';
 import {NewsCarousel} from '@/components/news-carousel';
 import {publishedNews} from '@/lib/news';
 import Link from 'next/link';
@@ -12,12 +13,19 @@ import {searchSchema,searchUrl} from '@/lib/search';
 import {generalMessage,whatsappUrl} from '@/lib/whatsapp';
 export const dynamic='force-dynamic';
 export const metadata={alternates:{canonical:'/'}};
+// Cache only fixed public homepage sections. Leave visitor queries uncached.
+const homeSection=unstable_cache(async (...args:Parameters<typeof searchProperties>)=>{
+  const result=await searchProperties(...args);
+  if(result.state!=='ready')throw new Error('Public listings unavailable');
+  return result;
+},['home-cards-v1'],{revalidate:60});
+
 export default async function Home() {
   const [company,home]=await Promise.all([getCompany(),getHomepage()]);
   const ordered=home.sections.filter(s=>s.enabled).sort((a,b)=>Number(b.key==='exclusive')-Number(a.key==='exclusive'));
   const candidates=await Promise.all(ordered.map(async section=>{
     const params=collections[section.key].params;
-    const result=await searchProperties(searchSchema.parse(params),section.references.length?section.limit:Math.min(60,section.limit+24),section.references);
+    const result=await homeSection(searchSchema.parse(params),section.references.length?section.limit:Math.min(60,section.limit+24),section.references).catch(()=>({properties:[],state:'error' as const,count:null}));
     return {section,result,href:searchUrl(params)};
   }));
   const seen=new Set<string>();

@@ -8,16 +8,18 @@ export type Property={
   price:number;bedrooms:number|null;bathrooms:number|null;total_area:number|null;internal_area:number|null;external_area:number|null;
   location_name:string;location_slug:string;type_name:string;type_slug:string;
   feature_names:string[];feature_slugs:string[];featured:boolean;exclusive:boolean;investment:boolean;
-  main_photo_path:string|null;main_photo_alt:string|null;imageUrl?:string|null;
+  main_photo_path:string|null;main_photo_alt:string|null;
   availability_verified_at:string|null;updated_at:string;created_at:string;condition:string|null;furnishing:string|null;
   seo_title:string|null;seo_description:string|null;
 };
-export type PropertyResult={state:'ready'|'unconfigured'|'error';properties:Property[];count:number|null};
+const cardFields='id,reference,slug,title,transaction,price,bedrooms,bathrooms,total_area,location_name,location_slug,type_name,featured,exclusive,main_photo_path,main_photo_alt';
+export type PropertySummary=Pick<Property,'id'|'reference'|'slug'|'title'|'transaction'|'price'|'bedrooms'|'bathrooms'|'total_area'|'location_name'|'location_slug'|'type_name'|'featured'|'exclusive'|'main_photo_path'|'main_photo_alt'>;
+export type PropertyResult={state:'ready'|'unconfigured'|'error';properties:PropertySummary[];count:number|null};
 export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, references:string[]=[]):Promise<PropertyResult> {
   if(!hasDatabase())return {state:'unconfigured',properties:[],count:null};
   try {
     const db=publicDatabase();
-    let query=db.from('property_search').select('*',{count:'exact'}).eq('published',true).eq('status','available');
+    let query=db.from('property_search').select(cardFields,{count:'exact'}).eq('published',true).eq('status','available');
     if(filters.collection==='popular'||filters.collection==='reduced'){
       const ranking=await db.rpc(filters.collection==='popular'?'popular_references':'reduced_references',{days:30,items:100});
       if(ranking.error)throw ranking.error;
@@ -49,15 +51,11 @@ export async function searchProperties(filters:SearchFilters, limit=PAGE_SIZE, r
     query=query.order('created_at',{ascending:false}).order('id').range(references.length?0:(filters.page-1)*PAGE_SIZE,references.length?references.length-1:((filters.page-1)*PAGE_SIZE+limit-1));
     const {data,error,count}=await query;
     if(error)throw error;
-    const rows=data as Property[];
+    const rows=data as PropertySummary[];
     if(references.length)rows.sort((a,b)=>references.indexOf(a.reference)-references.indexOf(b.reference));
     const offset=references.length?(filters.page-1)*PAGE_SIZE:0;
     const selected=rows.slice(offset,offset+limit);
-    const paths=selected.flatMap(row=>row.main_photo_path?[row.main_photo_path]:[]);
-    const signed=paths.length?await db.storage.from('property-photos').createSignedUrls(paths,3600):null;
-    const urls=new Map(signed?.data?.map(item=>[item.path,item.signedUrl]));
-    const properties=selected.map(row=>({...row,imageUrl:row.main_photo_path?urls.get(row.main_photo_path)??null:null}));
-    return {state:'ready',properties,count:count??0};
+    return {state:'ready',properties:selected,count:count??0};
   }catch { return {state:'error',properties:[],count:null}; }
 }
 export function propertyPath(p:Pick<Property,'transaction'|'location_slug'|'slug'>) {
