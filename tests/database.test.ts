@@ -261,3 +261,25 @@ it('ranks genuine public views and recent actual reductions without counting rep
  await db.query('update properties set price=price+1 where id=$1',[available]);
  expect((await db.query('select * from reduced_references(30,12) where reference=(select reference from properties where id=$1)',[available])).rows.length).toBe(0);
 });
+
+it('counts only new unreviewed website enquiries and persists review without changing the CRM status',async()=>{
+  const ids=['a7b2387b-2051-4876-bb62-d56cea7d9051','a7b2387b-2051-4876-bb62-d56cea7d9052','a7b2387b-2051-4876-bb62-d56cea7d9053'];
+  const count=async()=>Number((await db.query<{n:number}>("select count(*)::int n from enquiries where source='website-contact' and status='new' and reviewed_at is null")).rows[0].n);
+  const review=(id:string)=>db.query("update enquiries set reviewed_at=now() where id=$1 and source='website-contact' and status='new' and reviewed_at is null returning id",[id]);
+  await asRole('authenticated',owner,async()=>{
+    const initial=await count();
+    await db.query("insert into enquiries(id,type,full_name,email,phone,privacy_notice_version,privacy_acknowledged_at,source,status) values($1,'rent','Review fixture','review@example.test','','test',now(),'website-contact','new'),($2,'rent','Review fixture','review@example.test','','test',now(),'website-contact','contacted'),($3,'rent','Review fixture','review@example.test','','test',now(),'website','new')",ids);
+    expect(await count()).toBe(initial+1);
+  });
+  await asRole('authenticated',agent,async()=>expect((await review(ids[0])).rows).toHaveLength(0));
+  await asRole('authenticated',owner,async()=>{
+    const beforeReview=await count();
+    expect((await review(ids[0])).rows).toHaveLength(1);
+    expect(await count()).toBe(beforeReview-1);
+    expect((await review(ids[0])).rows).toHaveLength(0);
+    expect((await review(ids[1])).rows).toHaveLength(0);
+    expect((await review(ids[2])).rows).toHaveLength(0);
+    expect((await db.query("select status,reviewed_at is not null as reviewed from enquiries where id=$1",[ids[0]])).rows).toEqual([{status:'new',reviewed:true}]);
+  });
+  await db.query("delete from enquiries where id=any($1::uuid[])",[ids]);
+});

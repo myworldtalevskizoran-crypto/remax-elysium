@@ -161,3 +161,7 @@ Tested live listing HTML and the gallery's first original published image for al
 
 The existing Supabase project now hosts a role-restricted importer, persistent jobs with exclusive expiring leases, private original photo storage, field-protected synchronisation, a JWT-protected Edge Function and a conditional pg_cron/pg_net runner. Automatic source synchronisation defaults to off. The queue drains with the browser closed. No new project, paid service or production site deployment was created. All 74 ordered source image URLs passed live binary image validation. Isolated database tests covered visibility before/after approval, duplicate submissions, edit protection, cancellation and retry. Live acceptance jobs remain unpublished.
 
+
+## Website enquiry review — 23 December 2026
+
+The administration dashboard counts only website-contact enquiries with CRM status `new` and no `reviewed_at`. Each new contact enquiry has an authorised, persistent Mark as reviewed action and a review badge; review does not modify CRM status or lead/email delivery. The additive migration `20261223105834_website_enquiry_review.sql` was applied to existing Supabase project `dheyhtcacrpusppkqolq`. The three previously reviewed website enquiries identified by the owner were marked reviewed in that database separately; future enquiries default to unreviewed. A regression test covers the count, persistence, source/CRM-status filtering and RLS. Local dependency installation/testing is unavailable in this execution environment; deployment build verification is separate.
