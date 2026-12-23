@@ -61,7 +61,7 @@ export default async function Enquiries({searchParams}:{searchParams:Promise<{re
         <p>Marketing consent: {item.marketing_consent?'Yes':'No'}</p><p>Office email: {entry?.status || 'No notification record'}</p>
         <p>Lead System: {delivery?.status==='sent'?'Received · '+delivery.reference:delivery?.status??'Not queued (previous or preview enquiry)'}</p>
         {delivery?.last_error && <p>{delivery.last_error}</p>}
-        {isNew && <form action={markReviewed}><input type="hidden" name="id" value={item.id}/><button className="button primary">Mark as reviewed</button></form>
+        {isNew && <form action={markReviewed}><input type="hidden" name="id" value={item.id}/><button className="button primary">Mark as reviewed</button></form>}
         {delivery && delivery.status!=='sent' && websiteLeadDeliveryReady() && <form action={retryLeadSystem}><input type="hidden" name="id" value={item.id}/><button className="button secondary" disabled={new Date(delivery.next_attempt_at)>new Date()}>Retry Lead System delivery</button></form>}
         {ready && entry && entry.status !== 'sent' && <form action={retry}><input type="hidden" name="id" value={item.id}/>
           <button className="button secondary" disabled={new Date(entry.next_attempt_at)>new Date()}>Retry email delivery</button></form>}
